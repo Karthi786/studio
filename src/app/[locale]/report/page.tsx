@@ -161,7 +161,7 @@ export default function ReportPage() {
         title,
         description,
         category,
-        departmentAssigned,
+        departmentAssigned: assignedDepartment,
         imageUrl: photoDataUri, 
         lat: location.lat,
         lng: location.lng,
@@ -359,3 +359,4 @@ export default function ReportPage() {
     </div>
   );
 }
+
