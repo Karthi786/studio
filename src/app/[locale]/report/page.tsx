@@ -167,7 +167,7 @@ export default function ReportPage() {
         description,
         category,
         departmentAssigned: assignedDepartment,
-        imageUrl: imageUrl, // Use the URL from Storage
+        imageUrl: imageUrl,
         lat: location.lat,
         lng: location.lng,
         ward: "Ward X", // This would be determined from lat/lng in a real app
@@ -197,7 +197,6 @@ export default function ReportPage() {
           description: `Could not save your report. Please try again. Details: ${errorMessage}` 
       });
     } finally {
-      // 3. ALWAYS ensure the loading state is reset
       setSubmitting(false);
     }
   };
@@ -371,4 +370,3 @@ export default function ReportPage() {
     </div>
   );
 }
-
