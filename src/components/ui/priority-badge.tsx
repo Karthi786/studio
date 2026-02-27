@@ -14,10 +14,10 @@ export function PriorityBadge({ score, isEscalated }: PriorityBadgeProps) {
   let variantClass = "bg-green-100 text-green-700 border-green-200";
   let label = "Low";
 
-  if (score >= 10) {
+  if (score >= 15) {
     variantClass = "bg-red-100 text-red-700 border-red-200 animate-pulse";
     label = "Critical";
-  } else if (score >= 8) {
+  } else if (score >= 10) {
     variantClass = "bg-orange-100 text-orange-700 border-orange-200";
     label = "High";
   } else if (score >= 5) {

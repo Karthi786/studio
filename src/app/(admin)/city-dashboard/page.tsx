@@ -6,17 +6,16 @@ import { Header } from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  LineChart, Line, PieChart, Pie, Cell, Legend 
+  PieChart, Pie, Cell, Legend 
 } from "recharts";
 import { 
-  LayoutDashboard, AlertTriangle, CheckCircle2, Clock, 
-  TrendingUp, Map as MapIcon, BarChart3, ShieldAlert, Award, BrainCircuit, Sparkles
+  LayoutDashboard, AlertTriangle, CheckCircle2,
+  TrendingUp, Map as MapIcon, BarChart3, ShieldAlert, Award, BrainCircuit, Sparkles, Building
 } from "lucide-react";
-import { calculateCleanlinessScore } from "@/lib/priority-engine";
+import { calculateCleanlinessScore, calculateDepartmentPerformance } from "@/lib/priority-engine";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-// Mock data for City Admin
 const MOCK_ISSUES = [
   { id: "1", ward: "Ward 1", severity: 8, status: "PENDING", category: "Electricity", createdAt: "2024-03-20", lat: 9.9252, lng: 78.1198 },
   { id: "2", ward: "Ward 1", severity: 6, status: "IN_PROGRESS", category: "Waste Management", createdAt: "2024-03-18", lat: 9.9282, lng: 78.1178 },
@@ -27,28 +26,25 @@ const MOCK_ISSUES = [
 ];
 
 const CATEGORY_DATA = [
-  { name: 'Roads', value: 400, color: '#4CAF50' },
-  { name: 'Waste', value: 300, color: '#2E7D32' },
-  { name: 'Electricity', value: 300, color: '#DEFA8F' },
-  { name: 'Water', value: 200, color: '#2196F3' },
+  { name: 'Roads', value: 40, color: '#4CAF50' },
+  { name: 'Waste', value: 80, color: '#2E7D32' },
+  { name: 'Electricity', value: 30, color: '#DEFA8F' },
+  { name: 'Water', value: 20, color: '#2196F3' },
+  { name: 'Police', value: 15, color: '#F44336' },
 ];
 
-const WEEKLY_TREND = [
-  { name: 'Mon', issues: 12 },
-  { name: 'Tue', issues: 19 },
-  { name: 'Wed', issues: 15 },
-  { name: 'Thu', issues: 22 },
-  { name: 'Fri', issues: 30 },
-  { name: 'Sat', issues: 10 },
-  { name: 'Sun', issues: 8 },
+const DEPT_PERFORMANCE_RAW = [
+  { name: 'Corporation', resolved: 120, pending: 45, avgTime: 3.4 },
+  { name: 'TNEB', resolved: 45, pending: 5, avgTime: 1.8 },
+  { name: 'Police', resolved: 22, pending: 10, avgTime: 2.1 },
+  { name: 'Fire & Rescue', resolved: 8, pending: 1, avgTime: 0.8 },
 ];
 
-const DEPT_PERFORMANCE = [
-  { name: 'Electrical', resolution: 2.1, rating: 4.5, sla: 95 },
-  { name: 'Waste', resolution: 3.4, rating: 3.8, sla: 82 },
-  { name: 'Roads', resolution: 5.2, rating: 4.2, sla: 78 },
-  { name: 'Water', resolution: 1.8, rating: 4.7, sla: 98 },
-];
+const DEPT_PERFORMANCE = DEPT_PERFORMANCE_RAW.map(d => ({
+  ...d,
+  score: calculateDepartmentPerformance(d.resolved, d.pending, d.avgTime)
+})).sort((a, b) => b.score - a.score);
+
 
 export default function CityDashboard() {
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -69,18 +65,9 @@ export default function CityDashboard() {
           color: color,
           fillColor: color,
           fillOpacity: 0.5,
-          radius: issue.severity * 50
+          radius: issue.severity * 30
         }).addTo(mapRef.current).bindPopup(`${issue.category} - Severity: ${issue.severity}`);
       });
-
-      // Add Predicted Hotspot Overlay
-      L.circle([9.9200, 78.1250], {
-        color: '#7c3aed',
-        fillColor: '#7c3aed',
-        fillOpacity: 0.2,
-        radius: 800,
-        dashArray: '5, 10'
-      }).addTo(mapRef.current).bindPopup(`<b>Predicted Surge Area</b><br/>High probability of waste accumulation next 48h.`);
     }
     
     return () => {
@@ -92,13 +79,12 @@ export default function CityDashboard() {
   }, [activeTab]);
 
   const stats = {
-    total: 124,
-    active: 48,
-    resolved: 76,
-    critical: 12,
+    total: 1248,
+    active: 248,
+    resolved: 1000,
+    critical: 42,
     avgResolution: "2.8 Days",
-    slaBreaches: 4,
-    predictionConfidence: "89%"
+    slaBreaches: 14,
   };
 
   const wardScores = [
@@ -115,28 +101,22 @@ export default function CityDashboard() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-bold text-primary">City Intelligence Dashboard</h1>
-            <p className="text-muted-foreground">Predictive urban governance and resource modeling</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="bg-accent/20 text-primary border-primary/20 font-bold px-3 py-1 flex items-center gap-1">
-              <Sparkles className="w-3 h-3" />
-              AI PREDICTIONS ACTIVE
-            </Badge>
+            <p className="text-muted-foreground">Central command center for Madurai urban governance</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <StatCard title="Total Volume" value={stats.total} icon={<LayoutDashboard className="text-primary" />} />
-          <StatCard title="Critical (Alert)" value={stats.critical} icon={<AlertTriangle className="text-red-500" />} />
-          <StatCard title="SLA Compliance" value="94.2%" icon={<ShieldAlert className="text-green-500" />} />
-          <StatCard title="AI Accuracy" value={stats.predictionConfidence} icon={<BrainCircuit className="text-purple-500" />} />
+          <StatCard title="Total Issues" value={stats.total} icon={<LayoutDashboard className="text-primary" />} />
+          <StatCard title="Active Critical" value={stats.critical} icon={<AlertTriangle className="text-red-500" />} />
+          <StatCard title="SLA Breaches" value={stats.slaBreaches} icon={<ShieldAlert className="text-orange-500" />} />
+          <StatCard title="Avg Resolution" value={stats.avgResolution} icon={<CheckCircle2 className="text-green-500" />} />
         </div>
 
         <Tabs defaultValue="overview" className="space-y-8" onValueChange={setActiveTab}>
           <TabsList className="bg-white border p-1 rounded-xl">
             <TabsTrigger value="overview" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Overview</TabsTrigger>
-            <TabsTrigger value="heatmap" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Predictive Heatmap</TabsTrigger>
-            <TabsTrigger value="departments" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Audit</TabsTrigger>
+            <TabsTrigger value="performance" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Department Rankings</TabsTrigger>
+            <TabsTrigger value="heatmap" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Live Heatmap</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-8">
@@ -144,40 +124,14 @@ export default function CityDashboard() {
               <Card className="border-none shadow-md rounded-2xl overflow-hidden">
                 <CardHeader className="bg-white border-b">
                   <CardTitle className="text-lg flex items-center">
-                    <TrendingUp className="w-5 h-5 mr-2 text-primary" />
-                    Civic Reporting Trends
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-6 h-[300px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={WEEKLY_TREND}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="name" />
-                      <YAxis />
-                      <Tooltip />
-                      <Line type="monotone" dataKey="issues" stroke="#2E7D32" strokeWidth={3} dot={{ r: 4 }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </CardContent>
-              </Card>
-
-              <Card className="border-none shadow-md rounded-2xl overflow-hidden">
-                <CardHeader className="bg-white border-b">
-                  <CardTitle className="text-lg flex items-center">
                     <BarChart3 className="w-5 h-5 mr-2 text-primary" />
-                    Waste Composition Analysis
+                    Issue Distribution by Category
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6 h-[300px] flex justify-center">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie
-                        data={CATEGORY_DATA}
-                        innerRadius={60}
-                        outerRadius={80}
-                        paddingAngle={5}
-                        dataKey="value"
-                      >
+                      <Pie data={CATEGORY_DATA} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
                         {CATEGORY_DATA.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
@@ -188,26 +142,56 @@ export default function CityDashboard() {
                   </ResponsiveContainer>
                 </CardContent>
               </Card>
-            </div>
 
+              <Card className="border-none shadow-md rounded-2xl overflow-hidden">
+                <CardHeader className="bg-white border-b">
+                  <CardTitle className="text-lg flex items-center">
+                    <Award className="w-5 h-5 mr-2 text-primary" />
+                    Ward Cleanliness Scorecard
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                    {wardScores.map((ward, index) => (
+                      <div key={ward.ward} className="flex items-center gap-4 mb-4">
+                        <div className={`text-lg font-black ${index === 0 ? 'text-green-500' : index === 1 ? 'text-yellow-500' : 'text-orange-500'}`}>{index + 1}</div>
+                        <div className="flex-1">
+                            <div className="flex justify-between items-baseline">
+                                <h4 className="font-bold text-muted-foreground">{ward.ward}</h4>
+                                <span className={`text-lg font-black ${ward.score >= 90 ? 'text-green-600' : ward.score >= 70 ? 'text-yellow-600' : 'text-red-600'}`}>
+                                    {ward.score}
+                                </span>
+                            </div>
+                            <div className="w-full bg-muted rounded-full h-1.5 mt-1">
+                               <div className={`h-1.5 rounded-full ${ward.score >= 90 ? 'bg-green-500' : ward.score >= 70 ? 'bg-yellow-500' : 'bg-red-500'}`} style={{width: `${ward.score}%`}}></div>
+                            </div>
+                        </div>
+                      </div>
+                    ))}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+          
+          <TabsContent value="performance">
             <Card className="border-none shadow-md rounded-2xl overflow-hidden">
               <CardHeader className="bg-white border-b">
                 <CardTitle className="text-lg flex items-center">
-                  <Award className="w-5 h-5 mr-2 text-primary" />
-                  Ward Cleanliness Scorecard
+                  <Building className="w-5 h-5 mr-2 text-primary" />
+                  Department Performance Score
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {wardScores.map((ward) => (
-                    <div key={ward.ward} className="bg-muted/30 p-6 rounded-2xl text-center border">
-                      <h4 className="font-bold text-muted-foreground mb-2">{ward.ward}</h4>
-                      <div className={`text-4xl font-black mb-2 ${ward.score >= 90 ? 'text-green-600' : ward.score >= 70 ? 'text-yellow-600' : 'text-red-600'}`}>
-                        {ward.score}
-                      </div>
-                      <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">INDEX</p>
-                    </div>
-                  ))}
+              <CardContent className="p-8">
+                <div className="h-[400px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={DEPT_PERFORMANCE} layout="vertical">
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                      <XAxis type="number" />
+                      <YAxis dataKey="name" type="category" width={100} />
+                      <Tooltip />
+                      <Legend />
+                      <Bar dataKey="score" name="Performance Score" fill="#2E7D32" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
               </CardContent>
             </Card>
@@ -218,41 +202,14 @@ export default function CityDashboard() {
               <CardHeader className="bg-white border-b flex flex-row items-center justify-between">
                 <CardTitle className="text-lg flex items-center">
                   <MapIcon className="w-5 h-5 mr-2 text-primary" />
-                  Predictive Hotspot Visualization
+                  Live Issue Density Heatmap
                 </CardTitle>
                 <div className="flex gap-4">
-                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-red-500"/> Current Alert</div>
-                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-purple-500 opacity-40"/> AI Predicted Zone</div>
+                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-red-500"/> High Severity</div>
+                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-amber-500"/> Medium Severity</div>
                 </div>
               </CardHeader>
               <div ref={mapContainerRef} className="h-[500px] w-full" />
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="departments">
-            <Card className="border-none shadow-md rounded-2xl overflow-hidden">
-              <CardHeader className="bg-white border-b">
-                <CardTitle className="text-lg flex items-center">
-                  <ShieldAlert className="w-5 h-5 mr-2 text-primary" />
-                  SLA & Performance Audit
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-8">
-                <div className="h-[400px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={DEPT_PERFORMANCE}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="name" />
-                      <YAxis yAxisId="left" orientation="left" stroke="#2E7D32" />
-                      <YAxis yAxisId="right" orientation="right" stroke="#2196F3" />
-                      <Tooltip />
-                      <Legend />
-                      <Bar yAxisId="left" dataKey="sla" name="SLA Compliance %" fill="#2E7D32" radius={[4, 4, 0, 0]} />
-                      <Bar yAxisId="right" dataKey="rating" name="Citizen Rating (Avg)" fill="#2196F3" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </CardContent>
             </Card>
           </TabsContent>
         </Tabs>

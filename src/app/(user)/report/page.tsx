@@ -16,7 +16,18 @@ import { calculateSeverity } from "@/lib/priority-engine";
 import { analyzeIssue, type AnalyzeIssueOutput } from "@/ai/flows/analyze-issue-flow";
 import { useToast } from "@/hooks/use-toast";
 
-const CATEGORIES = ["Roads", "Waste Management", "Electricity", "Water Supply", "Public Health", "Other"];
+const CATEGORIES = ["Roads", "Waste Management", "Electricity", "Water Supply", "Public Health", "Fire Hazard", "Law and Order", "Other"];
+
+const categoryToDepartment: Record<string, string> = {
+  'roads': 'corporation',
+  'waste-management': 'corporation',
+  'electricity': 'tneb',
+  'water-supply': 'corporation',
+  'public-health': 'corporation',
+  'fire-hazard': 'fire',
+  'law-and-order': 'police',
+  'other': 'corporation'
+};
 
 export default function ReportPage() {
   const router = useRouter();
@@ -77,6 +88,12 @@ export default function ReportPage() {
     try {
       const result = await analyzeIssue({ photoDataUri, description });
       setAiData(result);
+      // Auto-select category based on AI
+      const aiCategory = result.wasteType.toLowerCase().replace(/\s+/g, '-');
+      if (CATEGORIES.map(c => c.toLowerCase().replace(' ', '-')).includes(aiCategory)) {
+        setCategory(aiCategory);
+      }
+      
       toast({
         title: "AI Analysis Complete",
         description: `Detected: ${result.wasteType} (Confidence: ${Math.round(result.confidence * 100)}%)`,
@@ -86,7 +103,7 @@ export default function ReportPage() {
       toast({
         variant: "destructive",
         title: "Analysis Failed",
-        description: "Could not reach the intelligence service. Falling back to rule-based engine.",
+        description: "Could not reach the intelligence service. Please select category manually.",
       });
     } finally {
       setAnalyzing(false);
@@ -95,11 +112,27 @@ export default function ReportPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!category) {
+       toast({
+        variant: "destructive",
+        title: "Category Required",
+        description: "Please select an issue category.",
+      });
+      return;
+    }
+
     setLoading(true);
     
-    // In production, this would save to Firestore with the aiData metadata
+    const assignedDepartment = categoryToDepartment[category];
+    console.log("Assigned Department:", assignedDepartment);
+
+    // In production, this would save to Firestore with the aiData and department metadata
     setTimeout(() => {
       setLoading(false);
+      toast({
+        title: "Report Submitted!",
+        description: `Your issue has been assigned to the ${assignedDepartment} department.`
+      });
       router.push("/dashboard");
     }, 2000);
   };
@@ -138,13 +171,13 @@ export default function ReportPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="category">Category</Label>
-                  <Select onValueChange={setCategory} required>
+                  <Select onValueChange={setCategory} value={category} required>
                     <SelectTrigger>
                       <SelectValue placeholder="Select a category" />
                     </SelectTrigger>
                     <SelectContent>
                       {CATEGORIES.map((cat) => (
-                        <SelectItem key={cat} value={cat.toLowerCase().replace(" ", "-")}>
+                        <SelectItem key={cat} value={cat.toLowerCase().replace(/\s+/g, '-')}>
                           {cat}
                         </SelectItem>
                       ))}

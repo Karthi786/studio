@@ -19,7 +19,6 @@ type Issue = {
   status: "PENDING" | "IN_PROGRESS" | "RESOLVED";
   createdAt: string;
   imageUrl: string;
-  severityScore: number;
   repostCount: number;
 };
 
@@ -27,31 +26,28 @@ const MOCK_ISSUES: Issue[] = [
   {
     id: "1",
     title: "Broken Streetlight",
-    category: "Electricity",
+    category: "electricity",
     status: "PENDING",
     createdAt: "2024-03-20",
     imageUrl: "https://picsum.photos/seed/789/600/400",
-    severityScore: 8,
     repostCount: 5,
   },
   {
     id: "2",
     title: "Garbage Overflow",
-    category: "Waste Management",
+    category: "waste-management",
     status: "IN_PROGRESS",
     createdAt: "2024-03-18",
     imageUrl: "https://picsum.photos/seed/456/600/400",
-    severityScore: 6,
     repostCount: 12,
   },
   {
     id: "3",
     title: "Major Pothole",
-    category: "Roads",
+    category: "roads",
     status: "RESOLVED",
     createdAt: "2024-03-15",
     imageUrl: "https://picsum.photos/seed/123/600/400",
-    severityScore: 5,
     repostCount: 2,
   },
 ];
@@ -112,7 +108,7 @@ export default function UserDashboard() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {issues.map((issue) => {
-              const { score, isEscalated } = calculatePriorityScore(issue.severityScore, issue.repostCount, issue.createdAt);
+              const { score, isEscalated } = calculatePriorityScore(issue.category, issue.repostCount, issue.createdAt);
               return (
                 <Card key={issue.id} className="overflow-hidden border-none shadow-md hover:shadow-lg transition-shadow rounded-2xl flex flex-col group">
                   <div className="relative h-48 w-full">
@@ -140,9 +136,9 @@ export default function UserDashboard() {
                       </span>
                     </div>
                     <h3 className="text-xl font-bold mb-1 truncate">{issue.title}</h3>
-                    <p className="text-sm text-muted-foreground flex items-center mb-4">
+                    <p className="text-sm text-muted-foreground flex items-center mb-4 capitalize">
                       <MapPin className="w-3 h-3 mr-1" />
-                      {issue.category}
+                      {issue.category.replace('-', ' ')}
                     </p>
                     <div className="flex items-center gap-4 text-sm font-medium">
                       <span className="flex items-center text-primary">

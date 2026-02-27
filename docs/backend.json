@@ -1,6 +1,19 @@
 
 {
   "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Represents a user of the application.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["citizen", "corporation", "fire", "tneb", "police", "city_monitor", "super_admin"] },
+        "department": { "type": "string", "enum": ["corporation", "fire", "tneb", "police", "none"] }
+      },
+      "required": ["id", "name", "email", "role"]
+    },
     "Issue": {
       "title": "Issue",
       "description": "A reported civic issue",
@@ -10,6 +23,7 @@
         "title": { "type": "string" },
         "description": { "type": "string" },
         "category": { "type": "string" },
+        "departmentAssigned": { "type": "string" },
         "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "RESOLVED"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
@@ -24,18 +38,9 @@
         "severityScore": { "type": "integer" },
         "priorityScore": { "type": "number" },
         "repostCount": { "type": "integer" },
-        "isEscalated": { "type": "boolean" },
-        "aiDetection": {
-          "type": "object",
-          "properties": {
-            "wasteType": { "type": "string" },
-            "confidence": { "type": "number" },
-            "isAnomaly": { "type": "boolean" },
-            "suggestedSeverity": { "type": "number" }
-          }
-        }
+        "isEscalated": { "type": "boolean" }
       },
-      "required": ["title", "category", "description", "status", "createdAt", "reporterId", "ward"]
+      "required": ["title", "category", "description", "status", "createdAt", "reporterId", "ward", "departmentAssigned"]
     },
     "Support": {
       "title": "Support",
@@ -76,12 +81,30 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["issueId", "userId", "rating", "createdAt"]
+    },
+    "DepartmentStat": {
+      "title": "Department Statistics",
+      "description": "Aggregated performance statistics for a city department.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "totalIssues": { "type": "integer" },
+        "resolvedCount": { "type": "integer" },
+        "pendingCount": { "type": "integer" },
+        "avgResolutionTime": { "type": "number" },
+        "performanceScore": { "type": "number" }
+      },
+      "required": ["id"]
     }
   },
   "auth": {
     "providers": ["password"]
   },
   "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Collection of user profiles"
+    },
     "/issues/{issueId}": {
       "schema": "Issue",
       "description": "Collection of civic issues"
@@ -97,6 +120,10 @@
     "/reviews/{reviewId}": {
       "schema": "Review",
       "description": "User feedback on resolved issues"
+    },
+    "/departmentStats/{departmentId}": {
+      "schema": "DepartmentStat",
+      "description": "Aggregated performance data for city departments"
     }
   }
 }

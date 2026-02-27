@@ -22,14 +22,40 @@ export default function LoginPage() {
     const email = (e.target as any).email.value;
     
     // Simulate auth logic with role redirection
+    // In a real app, you'd get the user's role from Firebase Auth custom claims
     setTimeout(() => {
+      let role = "citizen";
+      let department = "none";
+      let redirectPath = "/dashboard";
+
       if (email.includes("cityadmin")) {
-        router.push("/city-dashboard");
-      } else if (email.includes("admin")) {
-        router.push("/admin");
-      } else {
-        router.push("/dashboard");
+        role = "city_monitor";
+        redirectPath = "/city-dashboard";
+      } else if (email.includes("corporation")) {
+        role = "department_admin";
+        department = "corporation";
+        redirectPath = "/admin";
+      } else if (email.includes("tneb")) {
+        role = "department_admin";
+        department = "tneb";
+        redirectPath = "/admin";
+      } else if (email.includes("police")) {
+        role = "department_admin";
+        department = "police";
+        redirectPath = "/admin";
+      } else if (email.includes("fire")) {
+        role = "department_admin";
+        department = "fire";
+        redirectPath = "/admin";
       }
+
+      // Store mock user info in local storage for demo purposes
+      if (typeof window !== "undefined") {
+        localStorage.setItem("userRole", role);
+        localStorage.setItem("userDepartment", department);
+      }
+      
+      router.push(redirectPath);
     }, 1000);
   };
 
@@ -42,17 +68,17 @@ export default function LoginPage() {
               <Leaf className="text-white w-6 h-6" />
             </div>
             <CardTitle className="text-2xl font-bold text-primary">CleanMadurai</CardTitle>
-            <CardDescription>Enter your credentials to access your civic portal</CardDescription>
+            <CardDescription>Enter your credentials to access your portal</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" placeholder="name@example.com" required />
+                <Input id="email" type="email" placeholder="name@example.com" required defaultValue="citizen@example.com" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" required />
+                <Input id="password" type="password" required defaultValue="password" />
               </div>
               <Button type="submit" className="w-full h-12 text-lg" disabled={loading}>
                 {loading ? "Signing in..." : "Sign In"}
@@ -69,10 +95,13 @@ export default function LoginPage() {
 
         <Alert className="bg-white border-primary/20">
           <Info className="h-4 w-4" />
-          <AlertTitle>Demo Hint</AlertTitle>
+          <AlertTitle>Demo Logins</AlertTitle>
           <AlertDescription className="text-xs">
-            Use <b>cityadmin@madurai.gov</b> for Intelligence Dashboard.<br/>
-            Use <b>admin@madurai.gov</b> for Department Admin dashboard.
+            - <b>citizen@example.com</b> (Citizen View)<br/>
+            - <b>cityadmin@madurai.gov</b> (City Intelligence Dashboard)<br/>
+            - <b>corporation@madurai.gov</b> (Waste, Roads)<br/>
+            - <b>tneb@madurai.gov</b> (Electricity Dept)<br/>
+            - <b>police@madurai.gov</b> (Law & Order)<br/>
           </AlertDescription>
         </Alert>
       </div>
