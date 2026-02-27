@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -9,8 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Camera, MapPin, Loader2, ArrowLeft } from "lucide-react";
+import { Camera, MapPin, Loader2, ArrowLeft, BrainCircuit } from "lucide-react";
 import Link from "next/link";
+import { calculateSeverity } from "@/lib/priority-engine";
 
 const CATEGORIES = ["Roads", "Waste Management", "Electricity", "Water Supply", "Public Health", "Other"];
 
@@ -18,6 +20,10 @@ export default function ReportPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [category, setCategory] = useState<string>("");
+  const [description, setDescription] = useState<string>("");
+  const [severityPreview, setSeverityPreview] = useState<number | null>(null);
+  
   const mapRef = useRef<any>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
@@ -31,7 +37,6 @@ export default function ReportPage() {
   }, []);
 
   useEffect(() => {
-    // Check if Leaflet is loaded from CDN in root layout
     const L = (window as any).L;
     if (L && location && mapContainerRef.current && !mapRef.current) {
       mapRef.current = L.map(mapContainerRef.current).setView([location.lat, location.lng], 15);
@@ -42,10 +47,24 @@ export default function ReportPage() {
     }
   }, [location]);
 
+  // Update severity preview as user types
+  useEffect(() => {
+    if (category && description.length > 10) {
+      const score = calculateSeverity(category, description);
+      setSeverityPreview(score);
+    } else {
+      setSeverityPreview(null);
+    }
+  }, [category, description]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Simulate upload and database insertion
+    
+    // In real implementation:
+    // const severityScore = calculateSeverity(category, description);
+    // await addDoc(collection(db, 'issues'), { ...form, severityScore, priorityScore: severityScore, repostCount: 0, isEscalated: false });
+
     setTimeout(() => {
       setLoading(false);
       router.push("/dashboard");
@@ -66,7 +85,15 @@ export default function ReportPage() {
 
           <Card className="border-none shadow-xl rounded-3xl overflow-hidden">
             <CardHeader className="bg-primary text-white p-8">
-              <CardTitle className="text-2xl font-bold">Report an Issue</CardTitle>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                Report an Issue
+                {severityPreview !== null && (
+                  <div className="text-xs bg-white/20 px-3 py-1 rounded-full flex items-center gap-1">
+                    <BrainCircuit className="w-3 h-3" />
+                    AI Analyzing Severity...
+                  </div>
+                )}
+              </CardTitle>
               <CardDescription className="text-white/80">Help us identify civic problems in your neighborhood.</CardDescription>
             </CardHeader>
             <CardContent className="p-8">
@@ -78,7 +105,7 @@ export default function ReportPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="category">Category</Label>
-                  <Select required>
+                  <Select onValueChange={setCategory} required>
                     <SelectTrigger>
                       <SelectValue placeholder="Select a category" />
                     </SelectTrigger>
@@ -99,7 +126,14 @@ export default function ReportPage() {
                     placeholder="Provide more details about the problem..."
                     className="min-h-[120px]"
                     required
+                    onChange={(e) => setDescription(e.target.value)}
                   />
+                  {severityPreview !== null && (
+                    <p className="text-xs text-muted-foreground flex items-center mt-1">
+                      <span className="font-bold text-primary mr-1">Estimated Severity: {severityPreview}/10</span> 
+                      (Based on category and description urgency)
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">

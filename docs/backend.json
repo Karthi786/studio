@@ -1,0 +1,54 @@
+
+{
+  "entities": {
+    "Issue": {
+      "title": "Issue",
+      "description": "A reported civic issue",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "RESOLVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "imageUrl": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "reporterId": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "severityScore": { "type": "integer" },
+        "priorityScore": { "type": "number" },
+        "repostCount": { "type": "integer" },
+        "isEscalated": { "type": "boolean" }
+      },
+      "required": ["title", "category", "description", "status", "createdAt", "reporterId"]
+    },
+    "Support": {
+      "title": "Support",
+      "description": "User support (repost) for an issue",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "issueId": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["issueId", "userId", "createdAt"]
+    }
+  },
+  "auth": {
+    "providers": ["password"]
+  },
+  "firestore": {
+    "/issues/{issueId}": {
+      "schema": "Issue",
+      "description": "Collection of civic issues"
+    },
+    "/supports/{supportId}": {
+      "schema": "Support",
+      "description": "Collection of issue supports to ensure one per user"
+    }
+  }
+}
