@@ -40,14 +40,6 @@ const MOCK_ISSUES: Issue[] = [
   { id: "5", title: "Transformer Fire", category: "fire-hazard", status: "RESOLVED", createdAt: "2024-03-19", imageUrl: "https://picsum.photos/seed/113/50/50", severityScore: 10, repostCount: 20, lat: 9.9352, lng: 78.1098, departmentAssigned: "fire" },
 ];
 
-const departmentCategoryMap: Record<string, string[]> = {
-  corporation: ['waste-management', 'roads', 'water-supply', 'public-health'],
-  tneb: ['electricity'],
-  police: ['law-and-order'],
-  fire: ['fire-hazard'],
-  city_monitor: [] // Can see all
-};
-
 const departmentNames: Record<string, string> = {
   corporation: 'Madurai Corporation',
   tneb: 'TNEB (Electricity Board)',
@@ -68,10 +60,9 @@ export default function AdminDashboard() {
     const department = localStorage.getItem("userDepartment") || 'city_monitor';
     setUserDepartment(department);
 
-    const relevantCategories = departmentCategoryMap[department];
     const filteredIssues = department === 'city_monitor' 
       ? MOCK_ISSUES
-      : MOCK_ISSUES.filter(issue => relevantCategories.includes(issue.category));
+      : MOCK_ISSUES.filter(issue => issue.departmentAssigned === department);
 
     const sorted = [...filteredIssues].sort((a, b) => {
       const pA = calculatePriorityScore(a.category, a.repostCount, a.createdAt).score;
