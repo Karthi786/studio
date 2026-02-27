@@ -9,21 +9,23 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PriorityBadge } from "@/components/ui/priority-badge";
 import { Button } from "@/components/ui/button";
-import { 
-  Eye, TrendingUp, BarChart3, ShieldCheck, 
-  Sparkles, Navigation
-} from "lucide-react";
+import { Eye, Sparkles, Navigation } from "lucide-react";
 import Image from "next/image";
 import { calculatePriorityScore } from "@/lib/priority-engine";
 import { optimizeRoute, type Point } from "@/lib/route-optimizer";
 import { useToast } from "@/hooks/use-toast";
+import { db } from "@/lib/firebase";
+import { collection, query, where, onSnapshot, Timestamp } from "firebase/firestore";
+import { format } from "date-fns";
+
+type IssueStatus = "PENDING" | "IN_PROGRESS" | "RESOLVED";
 
 type Issue = {
   id: string;
   title: string;
   category: string;
-  status: "PENDING" | "IN_PROGRESS" | "RESOLVED";
-  createdAt: string;
+  status: IssueStatus;
+  createdAt: Timestamp;
   imageUrl: string;
   severityScore: number;
   repostCount: number;
@@ -31,14 +33,6 @@ type Issue = {
   lng: number;
   departmentAssigned: string;
 };
-
-const MOCK_ISSUES: Issue[] = [
-  { id: "1", title: "Broken Streetlight", category: "electricity", status: "PENDING", createdAt: "2024-03-20", imageUrl: "https://picsum.photos/seed/789/50/50", severityScore: 8, repostCount: 5, lat: 9.9252, lng: 78.1198, departmentAssigned: "tneb" },
-  { id: "2", title: "Garbage Overflow", category: "waste-management", status: "IN_PROGRESS", createdAt: "2024-03-18", imageUrl: "https://picsum.photos/seed/456/50/50", severityScore: 6, repostCount: 15, lat: 9.9282, lng: 78.1178, departmentAssigned: "corporation" },
-  { id: "3", title: "Major Pothole", category: "roads", status: "RESOLVED", createdAt: "2024-03-15", imageUrl: "https://picsum.photos/seed/123/50/50", severityScore: 5, repostCount: 2, lat: 9.9152, lng: 78.1298, departmentAssigned: "corporation" },
-  { id: "4", title: "Suspicious Activity", category: "law-and-order", status: "PENDING", createdAt: "2024-03-22", imageUrl: "https://picsum.photos/seed/112/50/50", severityScore: 7, repostCount: 1, lat: 9.9352, lng: 78.1098, departmentAssigned: "police" },
-  { id: "5", title: "Transformer Fire", category: "fire-hazard", status: "RESOLVED", createdAt: "2024-03-19", imageUrl: "https://picsum.photos/seed/113/50/50", severityScore: 10, repostCount: 20, lat: 9.9352, lng: 78.1098, departmentAssigned: "fire" },
-];
 
 const departmentNames: Record<string, string> = {
   corporation: 'Madurai Corporation',
@@ -52,6 +46,7 @@ const departmentNames: Record<string, string> = {
 export default function AdminDashboard() {
   const { toast } = useToast();
   const [issues, setIssues] = useState<Issue[]>([]);
+  const [loading, setLoading] = useState(true);
   const [optimizedRoute, setOptimizedRoute] = useState<Point[] | null>(null);
   const [userDepartment, setUserDepartment] = useState<string | null>(null);
 
@@ -60,16 +55,27 @@ export default function AdminDashboard() {
     const department = localStorage.getItem("userDepartment") || 'city_monitor';
     setUserDepartment(department);
 
-    const filteredIssues = department === 'city_monitor' 
-      ? MOCK_ISSUES
-      : MOCK_ISSUES.filter(issue => issue.departmentAssigned === department);
+    const issuesRef = collection(db, "issues");
+    const q = department === 'city_monitor'
+      ? query(issuesRef)
+      : query(issuesRef, where("departmentAssigned", "==", department));
 
-    const sorted = [...filteredIssues].sort((a, b) => {
-      const pA = calculatePriorityScore(a.category, a.repostCount, a.createdAt).score;
-      const pB = calculatePriorityScore(b.category, b.repostCount, b.createdAt).score;
-      return pB - pA;
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const fetchedIssues: Issue[] = [];
+      querySnapshot.forEach((doc) => {
+        fetchedIssues.push({ id: doc.id, ...doc.data() } as Issue);
+      });
+
+      const sorted = [...fetchedIssues].sort((a, b) => {
+        const pA = calculatePriorityScore(a.category, a.repostCount, a.createdAt.toDate().toISOString()).score;
+        const pB = calculatePriorityScore(b.category, b.repostCount, b.createdAt.toDate().toISOString()).score;
+        return pB - pA;
+      });
+      setIssues(sorted);
+      setLoading(false);
     });
-    setIssues(sorted);
+
+    return () => unsubscribe();
   }, []);
 
   const handleOptimizeRoute = () => {
@@ -80,7 +86,7 @@ export default function AdminDashboard() {
         id: i.id,
         lat: i.lat,
         lng: i.lng,
-        priority: calculatePriorityScore(i.category, i.repostCount, i.createdAt).score
+        priority: calculatePriorityScore(i.category, i.repostCount, i.createdAt.toDate().toISOString()).score
       }));
 
     if(targets.length === 0) {
@@ -124,62 +130,65 @@ export default function AdminDashboard() {
               </div>
             </div>
           </CardHeader>
-          <Table>
-            <TableHeader className="bg-muted/30">
-              <TableRow>
-                <TableHead className="w-[80px]">Issue</TableHead>
-                <TableHead>Details</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Severity</TableHead>
-                <TableHead>Supports</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {issues.map((issue) => {
-                const { score, isEscalated } = calculatePriorityScore(issue.category, issue.repostCount, issue.createdAt);
-                return (
-                  <TableRow key={issue.id} className="hover:bg-muted/20 transition-colors">
-                    <TableCell>
-                      <div className="relative w-12 h-12 rounded-lg overflow-hidden border">
-                        <Image src={issue.imageUrl} alt="" fill className="object-cover" />
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-col">
-                        <span className="font-bold text-sm">{issue.title}</span>
-                        <span className="text-xs text-muted-foreground capitalize">{issue.category.replace('-', ' ')} • {issue.createdAt}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <PriorityBadge score={score} isEscalated={isEscalated} />
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={issue.status} />
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-bold text-sm">{issue.severityScore}/10</span>
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-bold text-sm">{issue.repostCount}</span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" asChild>
-                        <Link href={`/admin/issue/${issue.id}`}>
-                          <Eye className="w-4 h-4 text-primary" />
-                        </Link>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-          {issues.length === 0 && (
+           {loading ? (
+            <div className="text-center p-20">Loading issues...</div>
+          ) : issues.length === 0 ? (
             <div className="text-center p-20">
               <p className="text-muted-foreground">No issues assigned to this department.</p>
             </div>
+          ) : (
+            <Table>
+              <TableHeader className="bg-muted/30">
+                <TableRow>
+                  <TableHead className="w-[80px]">Issue</TableHead>
+                  <TableHead>Details</TableHead>
+                  <TableHead>Priority</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Severity</TableHead>
+                  <TableHead>Supports</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {issues.map((issue) => {
+                  const { score, isEscalated } = calculatePriorityScore(issue.category, issue.repostCount, issue.createdAt.toDate().toISOString());
+                  return (
+                    <TableRow key={issue.id} className="hover:bg-muted/20 transition-colors">
+                      <TableCell>
+                        <div className="relative w-12 h-12 rounded-lg overflow-hidden border">
+                          <Image src={issue.imageUrl} alt="" fill className="object-cover" />
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="font-bold text-sm">{issue.title}</span>
+                          <span className="text-xs text-muted-foreground capitalize">{issue.category.replace('-', ' ')} • {format(issue.createdAt.toDate(), "PPP")}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <PriorityBadge score={score} isEscalated={isEscalated} />
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={issue.status} />
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-bold text-sm">{issue.severityScore}/10</span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-bold text-sm">{issue.repostCount}</span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="icon" asChild>
+                          <Link href={`/admin/issue/${issue.id}`}>
+                            <Eye className="w-4 h-4 text-primary" />
+                          </Link>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           )}
         </Card>
       </main>

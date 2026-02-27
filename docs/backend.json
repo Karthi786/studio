@@ -47,12 +47,10 @@
       "description": "User support (repost) for an issue",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "issueId": { "type": "string" },
         "userId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["issueId", "userId", "createdAt"]
+      "required": ["userId", "createdAt"]
     },
     "StatusLog": {
       "title": "StatusLog",
@@ -109,9 +107,9 @@
       "schema": "Issue",
       "description": "Collection of civic issues"
     },
-    "/supports/{supportId}": {
+    "/issues/{issueId}/supports/{userId}": {
       "schema": "Support",
-      "description": "Collection of issue supports"
+      "description": "Sub-collection tracking which users have supported an issue."
     },
     "/statusLogs/{logId}": {
       "schema": "StatusLog",

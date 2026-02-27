@@ -9,57 +9,78 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, MapPin, Calendar, User, FileText, CheckCircle, Camera, History, Verified } from "lucide-react";
+import { ArrowLeft, MapPin, Calendar, User, CheckCircle, Camera, History, Verified } from "lucide-react";
 import Image from "next/image";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useToast } from "@/hooks/use-toast";
 import { Timeline, type TimelineEvent } from "@/components/ui/timeline";
+import { db } from "@/lib/firebase";
+import { doc, onSnapshot, updateDoc, serverTimestamp, collection, addDoc, Timestamp } from "firebase/firestore";
+import { format } from "date-fns";
+
+type IssueStatus = "PENDING" | "IN_PROGRESS" | "RESOLVED";
 
 type Issue = {
   id: string;
   title: string;
   description: string;
   category: string;
-  status: "PENDING" | "IN_PROGRESS" | "RESOLVED";
-  createdAt: string;
+  status: IssueStatus;
+  createdAt: Timestamp;
   imageUrl: string;
   proofImageUrl?: string;
   lat: number;
   lng: number;
-  reporter: string;
+  reporterName: string;
 };
-
-const MOCK_ISSUE: Issue = {
-  id: "1",
-  title: "Broken Streetlight",
-  description: "The streetlight at the corner of 4th Cross Street has been flickering and finally went dark two days ago. It's unsafe for commuters at night.",
-  category: "Electricity",
-  status: "PENDING",
-  createdAt: "2024-03-20",
-  imageUrl: "https://picsum.photos/seed/789/800/600",
-  lat: 9.9252,
-  lng: 78.1198,
-  reporter: "Meenakshi S.",
-};
-
-const MOCK_HISTORY: TimelineEvent[] = [
-  { id: "h1", status: "REPORTED", timestamp: "Mar 20, 2024, 10:30 AM", description: "Issue logged by citizen." },
-];
 
 export default function AdminIssueDetail() {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { toast } = useToast();
   const [issue, setIssue] = useState<Issue | null>(null);
-  const [history, setHistory] = useState<TimelineEvent[]>(MOCK_HISTORY);
+  const [history, setHistory] = useState<TimelineEvent[]>([]);
   const [updating, setUpdating] = useState(false);
   const [proofImage, setProofImage] = useState<string | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
 
   useEffect(() => {
-    setIssue(MOCK_ISSUE);
-  }, [id]);
+    if (!id) return;
+
+    const issueRef = doc(db, "issues", id);
+    const unsubscribeIssue = onSnapshot(issueRef, (docSnap) => {
+      if (docSnap.exists()) {
+        setIssue({ id: docSnap.id, ...docSnap.data() } as Issue);
+      } else {
+        toast({ variant: "destructive", title: "Issue not found" });
+        router.push("/admin");
+      }
+    });
+
+    const historyRef = collection(db, `statusLogs`);
+    const unsubscribeHistory = onSnapshot(historyRef, (querySnapshot) => {
+        const logs: TimelineEvent[] = [];
+        querySnapshot.forEach((doc) => {
+            if(doc.data().issueId === id) {
+              const data = doc.data();
+              logs.push({
+                id: doc.id,
+                status: data.newStatus,
+                timestamp: data.timestamp ? format(data.timestamp.toDate(), "MMM d, yyyy, h:mm a") : "N/A",
+                description: `Status changed to ${data.newStatus.replace("_", " ")}`
+              });
+            }
+        });
+        setHistory(logs.sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
+    });
+
+
+    return () => {
+      unsubscribeIssue();
+      unsubscribeHistory();
+    };
+  }, [id, router, toast]);
 
   useEffect(() => {
     const L = (window as any).L;
@@ -72,10 +93,10 @@ export default function AdminIssueDetail() {
     }
   }, [issue]);
 
-  const handleStatusUpdate = (newStatus: any) => {
+  const handleStatusUpdate = async (newStatus: IssueStatus) => {
     if (!issue) return;
 
-    if (newStatus === "RESOLVED" && !proofImage) {
+    if (newStatus === "RESOLVED" && !proofImage && !issue.proofImageUrl) {
       toast({
         variant: "destructive",
         title: "Proof Required",
@@ -85,23 +106,40 @@ export default function AdminIssueDetail() {
     }
 
     setUpdating(true);
-    setTimeout(() => {
-      const newEvent: TimelineEvent = {
-        id: `h${Date.now()}`,
+    const issueRef = doc(db, "issues", id);
+
+    try {
+      const updateData: any = {
         status: newStatus,
-        timestamp: new Date().toLocaleString(),
-        description: `Status changed to ${newStatus.replace("_", " ")} by Admin.`
+        updatedAt: serverTimestamp(),
       };
+      if (newStatus === "RESOLVED") {
+        updateData.resolvedAt = serverTimestamp();
+        // In a real app, upload proofImage to Firebase Storage and get URL
+        updateData.proofImageUrl = proofImage || issue.proofImageUrl;
+      }
       
-      setHistory(prev => [newEvent, ...prev]);
-      setIssue({ ...issue, status: newStatus, proofImageUrl: newStatus === "RESOLVED" ? proofImage || undefined : undefined });
-      setUpdating(false);
+      await updateDoc(issueRef, updateData);
+
+      // Log the status change
+      await addDoc(collection(db, "statusLogs"), {
+          issueId: id,
+          previousStatus: issue.status,
+          newStatus: newStatus,
+          changedBy: "admin-user", // In real app, use auth.currentUser.uid
+          timestamp: serverTimestamp()
+      });
       
       toast({
         title: "Status Updated",
         description: `Issue status changed to ${newStatus.replace("_", " ")}`,
       });
-    }, 1000);
+    } catch (error) {
+      console.error("Error updating status:", error);
+      toast({ variant: "destructive", title: "Update failed", description: "Could not update the issue status." });
+    } finally {
+      setUpdating(false);
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -111,7 +149,7 @@ export default function AdminIssueDetail() {
     }
   };
 
-  if (!issue) return null;
+  if (!issue) return <div className="flex justify-center items-center h-screen">Loading...</div>;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -155,11 +193,11 @@ export default function AdminIssueDetail() {
                     <StatusBadge status={issue.status} />
                     <div className="flex items-center text-sm text-muted-foreground">
                       <Calendar className="w-4 h-4 mr-1" />
-                      {issue.createdAt}
+                      {issue.createdAt ? format(issue.createdAt.toDate(), "PPP") : "N/A"}
                     </div>
                     <div className="flex items-center text-sm text-muted-foreground">
                       <User className="w-4 h-4 mr-1" />
-                      {issue.reporter}
+                      {issue.reporterName}
                     </div>
                   </div>
                   <h1 className="text-3xl font-bold mb-4">{issue.title}</h1>
@@ -188,7 +226,7 @@ export default function AdminIssueDetail() {
                 <CardContent className="p-8 space-y-6">
                   <div className="space-y-3">
                     <Label>Change Status</Label>
-                    <Select onValueChange={handleStatusUpdate} value={issue.status} disabled={updating}>
+                    <Select onValueChange={(value: IssueStatus) => handleStatusUpdate(value)} value={issue.status} disabled={updating}>
                       <SelectTrigger className="h-12 border-primary/20 focus:ring-primary">
                         <SelectValue />
                       </SelectTrigger>

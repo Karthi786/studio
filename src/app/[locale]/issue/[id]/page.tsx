@@ -9,20 +9,26 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, MapPin, Calendar, FileText, CheckCircle2, History, Verified, Star } from "lucide-react";
+import { ArrowLeft, MapPin, Calendar, History, Verified, Star } from "lucide-react";
 import Image from "next/image";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Timeline, type TimelineEvent } from "@/components/ui/timeline";
 import { StarRating } from "@/components/ui/star-rating";
 import { useToast } from "@/hooks/use-toast";
+import { db } from "@/lib/firebase";
+import { doc, onSnapshot, addDoc, collection, serverTimestamp, Timestamp } from "firebase/firestore";
+import { format } from "date-fns";
+import { CheckCircle2 } from "lucide-react";
+
+type IssueStatus = "PENDING" | "IN_PROGRESS" | "RESOLVED";
 
 type Issue = {
   id: string;
   title: string;
   description: string;
   category: string;
-  status: "PENDING" | "IN_PROGRESS" | "RESOLVED";
-  createdAt: string;
+  status: IssueStatus;
+  createdAt: Timestamp;
   imageUrl: string;
   proofImageUrl?: string;
   lat: number;
@@ -30,40 +36,64 @@ type Issue = {
   reporterId: string;
 };
 
-const MOCK_ISSUE: Issue = {
-  id: "1",
-  title: "Broken Streetlight",
-  description: "The streetlight at the corner of 4th Cross Street has been flickering and finally went dark two days ago. It's unsafe for commuters at night.",
-  category: "Electricity",
-  status: "RESOLVED",
-  createdAt: "2024-03-20",
-  imageUrl: "https://picsum.photos/seed/789/800/600",
-  proofImageUrl: "https://picsum.photos/seed/fixed/800/600",
-  lat: 9.9252,
-  lng: 78.1198,
-  reporterId: "user-123",
-};
-
-const MOCK_HISTORY: TimelineEvent[] = [
-  { id: "h2", status: "RESOLVED", timestamp: "Mar 22, 2024, 02:15 PM", description: "Maintenance team replaced the bulb and tested the circuit." },
-  { id: "h1", status: "IN_PROGRESS", timestamp: "Mar 21, 2024, 09:00 AM", description: "Assigned to Ward 4 Electrical Department." },
-  { id: "h0", status: "REPORTED", timestamp: "Mar 20, 2024, 10:30 AM", description: "Issue logged by citizen." },
-];
+const MOCK_USER_ID = "user-citizen-123";
 
 export default function UserIssueDetail() {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
   const [issue, setIssue] = useState<Issue | null>(null);
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasReviewed, setHasReviewed] = useState(false);
+  const [history, setHistory] = useState<TimelineEvent[]>([]);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
 
   useEffect(() => {
-    setIssue(MOCK_ISSUE);
-  }, [id]);
+    if (!id) return;
+    
+    const issueRef = doc(db, "issues", id);
+    const unsubscribeIssue = onSnapshot(issueRef, (docSnap) => {
+      if (docSnap.exists()) {
+        setIssue({ id: docSnap.id, ...docSnap.data() } as Issue);
+      } else {
+        toast({ variant: "destructive", title: "Issue not found" });
+      }
+    });
+
+    const reviewsRef = collection(db, "reviews");
+    const unsubscribeReviews = onSnapshot(reviewsRef, (querySnapshot) => {
+      querySnapshot.forEach((doc) => {
+        if (doc.data().issueId === id && doc.data().userId === MOCK_USER_ID) {
+          setHasReviewed(true);
+        }
+      });
+    });
+
+    const historyRef = collection(db, `statusLogs`);
+    const unsubscribeHistory = onSnapshot(historyRef, (querySnapshot) => {
+        const logs: TimelineEvent[] = [];
+        querySnapshot.forEach((doc) => {
+            if(doc.data().issueId === id) {
+              const data = doc.data();
+              logs.push({
+                id: doc.id,
+                status: data.newStatus,
+                timestamp: data.timestamp ? format(data.timestamp.toDate(), "MMM d, yyyy, h:mm a") : "N/A",
+                description: `Status changed to ${data.newStatus.replace("_", " ")}`
+              });
+            }
+        });
+        setHistory(logs.sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
+    });
+
+    return () => {
+      unsubscribeIssue();
+      unsubscribeReviews();
+      unsubscribeHistory();
+    };
+  }, [id, toast]);
 
   useEffect(() => {
     const L = (window as any).L;
@@ -76,7 +106,7 @@ export default function UserIssueDetail() {
     }
   }, [issue]);
 
-  const handleSubmitReview = () => {
+  const handleSubmitReview = async () => {
     if (rating === 0) {
       toast({
         variant: "destructive",
@@ -86,17 +116,30 @@ export default function UserIssueDetail() {
       return;
     }
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      await addDoc(collection(db, "reviews"), {
+        issueId: id,
+        userId: MOCK_USER_ID,
+        rating,
+        comment: review,
+        createdAt: serverTimestamp(),
+      });
       setHasReviewed(true);
       toast({
         title: "Review Submitted",
         description: "Thank you for your feedback!",
       });
-    }, 1500);
+    } catch (error) {
+      console.error("Error submitting review:", error);
+      toast({ variant: "destructive", title: "Submission failed" });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  if (!issue) return null;
+  if (!issue) return <div className="flex justify-center items-center h-screen">Loading...</div>;
+  
+  const isReporter = issue.reporterId === MOCK_USER_ID;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -139,7 +182,7 @@ export default function UserIssueDetail() {
                     <StatusBadge status={issue.status} />
                     <div className="flex items-center text-sm text-muted-foreground">
                       <Calendar className="w-4 h-4 mr-1" />
-                      {issue.createdAt}
+                      {issue.createdAt ? format(issue.createdAt.toDate(), "PPP") : "N/A"}
                     </div>
                   </div>
                   <h1 className="text-3xl font-bold mb-4">{issue.title}</h1>
@@ -147,7 +190,7 @@ export default function UserIssueDetail() {
                     {issue.description}
                   </p>
 
-                  {issue.status === "RESOLVED" && !hasReviewed && (
+                  {issue.status === "RESOLVED" && isReporter && !hasReviewed && (
                     <div className="bg-primary/5 p-8 rounded-3xl border border-primary/10">
                       <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
                         <Star className="text-primary fill-primary w-5 h-5" />
@@ -208,7 +251,7 @@ export default function UserIssueDetail() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-8">
-                  <Timeline events={MOCK_HISTORY} />
+                  <Timeline events={history} />
                 </CardContent>
               </Card>
             </div>

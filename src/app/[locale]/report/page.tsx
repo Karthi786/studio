@@ -15,6 +15,8 @@ import { analyzeIssue, type AnalyzeIssueOutput } from "@/ai/flows/analyze-issue-
 import { useToast } from "@/hooks/use-toast";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { db } from "@/lib/firebase";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 const CATEGORIES = ["Roads", "Waste Management", "Electricity", "Water Supply", "Public Health", "Fire Hazard", "Law and Order", "Other"];
 
@@ -27,6 +29,12 @@ const categoryToDepartment: Record<string, string> = {
   'fire-hazard': 'fire',
   'law-and-order': 'police',
   'other': 'corporation'
+};
+
+// Mock user details. In a real app, this comes from an auth provider/hook.
+const MOCK_USER = {
+  uid: "user-citizen-123",
+  displayName: "Citizen User"
 };
 
 export default function ReportPage() {
@@ -70,7 +78,6 @@ export default function ReportPage() {
     setFileError(null);
     const file = e.target.files?.[0];
     if (file) {
-      // Validation: File type and size
       if (!['image/jpeg', 'image/png'].includes(file.type)) {
         setFileError("Invalid file type. Please upload a JPG or PNG image.");
         return;
@@ -128,11 +135,11 @@ export default function ReportPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!category || !photoDataUri) {
+    if (!category || !photoDataUri || !title || !description || !location) {
        toast({
         variant: "destructive",
         title: "Missing Information",
-        description: "Please select a category and upload a photo.",
+        description: "Please fill all fields, select a category, and upload a photo.",
       });
       return;
     }
@@ -145,17 +152,42 @@ export default function ReportPage() {
     }
 
     setSubmitting(true);
-    const assignedDepartment = categoryToDepartment[category];
+    const assignedDepartment = categoryToDepartment[category] || 'corporation';
     
-    // In production, this would save to Firestore with the aiData and department metadata
-    setTimeout(() => {
-      setSubmitting(false);
+    try {
+      // In a real app, upload photo to Firebase Storage first and get the URL.
+      // For this demo, we'll use the data URI, which is not ideal for production.
+      const docRef = await addDoc(collection(db, "issues"), {
+        title,
+        description,
+        category,
+        departmentAssigned,
+        imageUrl: photoDataUri, 
+        lat: location.lat,
+        lng: location.lng,
+        ward: "Ward X", // This would be determined from lat/lng in a real app
+        status: "PENDING",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        reporterId: MOCK_USER.uid,
+        reporterName: MOCK_USER.displayName,
+        severityScore: aiData?.suggestedSeverity || 5, // Default severity
+        repostCount: 0,
+        isEscalated: false,
+        isAnomaly: aiData?.isAnomaly || false,
+      });
+
       toast({
         title: "Report Submitted!",
-        description: `Your issue has been assigned to the ${assignedDepartment} department.`
+        description: `Your issue (#${docRef.id.substring(0, 5)}) has been assigned to the ${assignedDepartment} department.`
       });
       router.push("/dashboard");
-    }, 2000);
+
+    } catch (error) {
+      console.error("Error submitting report: ", error);
+      toast({ variant: "destructive", title: "Submission Failed", description: "Could not save your report. Please try again." });
+      setSubmitting(false);
+    }
   };
   
   const canAnalyze = photoDataUri && description && !analyzing;
