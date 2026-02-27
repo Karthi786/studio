@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from '@/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import { useParams } from 'next/navigation';
 import {
   Select,
   SelectContent,
@@ -15,9 +16,19 @@ export function LanguageSwitcher() {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
+  const params = useParams();
 
   const onSelectChange = (value: string) => {
-    router.replace(pathname, { locale: value });
+    // When switching locales on a dynamic route, we need to provide the
+    // current path's parameters to `router.replace`. `useParams` from
+    // `next/navigation` gives us these parameters.
+    router.replace(
+      // The `href` type of `router.replace` is complex and can be a string
+      // or an object. We provide an object with the pathname and params.
+      // We cast `params` to `any` to satisfy TypeScript's strict typing.
+      { pathname, params: params as any },
+      { locale: value }
+    );
   };
 
   return (
