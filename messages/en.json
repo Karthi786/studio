@@ -1,0 +1,63 @@
+{
+  "LoginPage": {
+    "title": "CleanMadurai",
+    "description": "Enter your credentials to access your portal",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "signInButton": "Sign In",
+    "signingInButton": "Signing in...",
+    "registerPrompt": "Don't have an account?",
+    "registerLink": "Register now",
+    "demoLoginsTitle": "Demo Logins",
+    "demoLoginsDescriptionCitizen": "Citizen View",
+    "demoLoginsDescriptionCityAdmin": "City Intelligence Dashboard",
+    "demoLoginsDescriptionCorporation": "Waste, Roads",
+    "demoLoginsDescriptionTNEB": "Electricity Dept",
+    "demoLoginsDescriptionPolice": "Law & Order"
+  },
+  "RegisterPage": {
+    "title": "Create Account",
+    "description": "Join us in keeping Madurai clean and green",
+    "nameLabel": "Full Name",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "registerButton": "Register",
+    "creatingAccountButton": "Creating account...",
+    "loginPrompt": "Already have an account?",
+    "loginLink": "Sign in"
+  },
+  "Header": {
+    "reportIssue": "Report Issue",
+    "cityIntelligence": "CITY INTELLIGENCE",
+    "deptAdmin": "DEPT ADMIN",
+    "deptBoard": "Dept Board"
+  },
+  "LanguageSwitcher": {
+    "label": "Language",
+    "en": "English",
+    "ta": "Tamil"
+  },
+  "Priorities": {
+    "Critical": "Critical",
+    "High": "High",
+    "Medium": "Medium",
+    "Low": "Low",
+    "Escalated": "ESCALATED"
+  },
+  "Statuses": {
+    "PENDING": "Pending",
+    "IN_PROGRESS": "In Progress",
+    "RESOLVED": "Resolved"
+  },
+  "Common": {
+    "ReportIssue": "Report Issue",
+    "Dashboard": "Dashboard",
+    "Profile": "Profile",
+    "Submit": "Submit",
+    "Cancel": "Cancel",
+    "Support": "Support",
+    "TotalIssues": "Total Issues",
+    "MyIssues": "My Issues",
+    "Logout": "Logout"
+  }
+}

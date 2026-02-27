@@ -1,0 +1,63 @@
+{
+  "LoginPage": {
+    "title": "க்ளீன்மதுரை",
+    "description": "உங்கள் போர்ட்டலை அணுக உங்கள் நற்சான்றிதழ்களை உள்ளிடவும்",
+    "emailLabel": "மின்னஞ்சல்",
+    "passwordLabel": "கடவுச்சொல்",
+    "signInButton": "உள்நுழை",
+    "signingInButton": "உள்நுழைகிறது...",
+    "registerPrompt": "கணக்கு இல்லையா?",
+    "registerLink": "இப்பொழுதே பதிவு செய்க",
+    "demoLoginsTitle": "டெமோ உள்நுழைவுகள்",
+    "demoLoginsDescriptionCitizen": "குடிமகன் பார்வை",
+    "demoLoginsDescriptionCityAdmin": "நகர நுண்ணறிவு டாஷ்போர்டு",
+    "demoLoginsDescriptionCorporation": "கழிவு, சாலைகள்",
+    "demoLoginsDescriptionTNEB": "மின்சாரத் துறை",
+    "demoLoginsDescriptionPolice": "சட்டம் மற்றும் ஒழுங்கு"
+  },
+  "RegisterPage": {
+    "title": "கணக்கை உருவாக்கு",
+    "description": "மதுரையை சுத்தமாகவும் பசுமையாகவும் வைத்திருக்க எங்களுடன் சேருங்கள்",
+    "nameLabel": "முழு பெயர்",
+    "emailLabel": "மின்னஞ்சல்",
+    "passwordLabel": "கடவுச்சொல்",
+    "registerButton": "பதிவு செய்",
+    "creatingAccountButton": "கணக்கு உருவாக்கப்படுகிறது...",
+    "loginPrompt": "ஏற்கனவே கணக்கு உள்ளதா?",
+    "loginLink": "உள்நுழைக"
+  },
+  "Header": {
+    "reportIssue": "புகாரைப் பதிவு செய்",
+    "cityIntelligence": "நகர நுண்ணறிவு",
+    "deptAdmin": "துறை நிர்வாகம்",
+    "deptBoard": "துறை வாரியம்"
+  },
+  "LanguageSwitcher": {
+    "label": "மொழி",
+    "en": "ஆங்கிலம்",
+    "ta": "தமிழ்"
+  },
+  "Priorities": {
+    "Critical": "மிக முக்கியம்",
+    "High": "அதிகம்",
+    "Medium": "நடுத்தரம்",
+    "Low": "குறைந்த",
+    "Escalated": "தீவிரப்படுத்தப்பட்டது"
+  },
+  "Statuses": {
+    "PENDING": "நிலுவையில்",
+    "IN_PROGRESS": "செயல்பாட்டில்",
+    "RESOLVED": "தீர்க்கப்பட்டது"
+  },
+  "Common": {
+    "ReportIssue": "புகாரைப் பதிவு செய்",
+    "Dashboard": "டாஷ்போர்டு",
+    "Profile": "சுயவிவரம்",
+    "Submit": "சமர்ப்பி",
+    "Cancel": "ரத்துசெய்",
+    "Support": "ஆதரவளி",
+    "TotalIssues": "மொத்த புகார்கள்",
+    "MyIssues": "எனது புகார்கள்",
+    "Logout": "வெளியேறு"
+  }
+}
