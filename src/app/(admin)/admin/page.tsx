@@ -9,10 +9,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PriorityBadge } from "@/components/ui/priority-badge";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Clock, CheckCircle2, AlertCircle, Eye, TrendingUp, ThumbsUp, BarChart3, Star, ShieldCheck } from "lucide-react";
+import { 
+  LayoutDashboard, Clock, Eye, TrendingUp, BarChart3, Star, ShieldCheck, 
+  Map as MapIcon, Route as RouteIcon, Sparkles, Navigation
+} from "lucide-react";
 import Image from "next/image";
 import { calculatePriorityScore } from "@/lib/priority-engine";
 import { Progress } from "@/components/ui/progress";
+import { optimizeRoute, type Point } from "@/lib/route-optimizer";
+import { useToast } from "@/hooks/use-toast";
 
 type Issue = {
   id: string;
@@ -23,17 +28,21 @@ type Issue = {
   imageUrl: string;
   severityScore: number;
   repostCount: number;
+  lat: number;
+  lng: number;
 };
 
 const MOCK_ISSUES: Issue[] = [
-  { id: "1", title: "Broken Streetlight", category: "Electricity", status: "PENDING", createdAt: "2024-03-20", imageUrl: "https://picsum.photos/seed/789/50/50", severityScore: 8, repostCount: 5 },
-  { id: "2", title: "Garbage Overflow", category: "Waste Management", status: "IN_PROGRESS", createdAt: "2024-03-18", imageUrl: "https://picsum.photos/seed/456/50/50", severityScore: 6, repostCount: 15 },
-  { id: "3", title: "Major Pothole", category: "Roads", status: "RESOLVED", createdAt: "2024-03-15", imageUrl: "https://picsum.photos/seed/123/50/50", severityScore: 5, repostCount: 2 },
-  { id: "4", title: "Water Leakage", category: "Water Supply", status: "PENDING", createdAt: "2024-03-01", imageUrl: "https://picsum.photos/seed/111/50/50", severityScore: 4, repostCount: 1 },
+  { id: "1", title: "Broken Streetlight", category: "Electricity", status: "PENDING", createdAt: "2024-03-20", imageUrl: "https://picsum.photos/seed/789/50/50", severityScore: 8, repostCount: 5, lat: 9.9252, lng: 78.1198 },
+  { id: "2", title: "Garbage Overflow", category: "Waste Management", status: "IN_PROGRESS", createdAt: "2024-03-18", imageUrl: "https://picsum.photos/seed/456/50/50", severityScore: 6, repostCount: 15, lat: 9.9282, lng: 78.1178 },
+  { id: "3", title: "Major Pothole", category: "Roads", status: "RESOLVED", createdAt: "2024-03-15", imageUrl: "https://picsum.photos/seed/123/50/50", severityScore: 5, repostCount: 2, lat: 9.9152, lng: 78.1298 },
+  { id: "4", title: "Water Leakage", category: "Water Supply", status: "PENDING", createdAt: "2024-03-01", imageUrl: "https://picsum.photos/seed/111/50/50", severityScore: 4, repostCount: 1, lat: 9.9352, lng: 78.1098 },
 ];
 
 export default function AdminDashboard() {
+  const { toast } = useToast();
   const [issues, setIssues] = useState<Issue[]>([]);
+  const [optimizedRoute, setOptimizedRoute] = useState<Point[] | null>(null);
 
   useEffect(() => {
     const sorted = [...MOCK_ISSUES].sort((a, b) => {
@@ -43,6 +52,25 @@ export default function AdminDashboard() {
     });
     setIssues(sorted);
   }, []);
+
+  const handleOptimizeRoute = () => {
+    const depot: Point = { id: 'depot', lat: 9.9252, lng: 78.1198, priority: 10 };
+    const targets: Point[] = issues
+      .filter(i => i.status !== "RESOLVED")
+      .map(i => ({
+        id: i.id,
+        lat: i.lat,
+        lng: i.lng,
+        priority: calculatePriorityScore(i.severityScore, i.repostCount, i.createdAt).score
+      }));
+
+    const result = optimizeRoute(depot, targets);
+    setOptimizedRoute(result);
+    toast({
+      title: "Route Optimized",
+      description: `Best path generated for ${result.length - 1} pending collection points.`,
+    });
+  };
 
   const stats = {
     total: issues.length,
@@ -59,12 +87,16 @@ export default function AdminDashboard() {
         <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">Admin Command Center</h1>
-            <p className="text-muted-foreground">Monitoring civic governance & department efficiency</p>
+            <p className="text-muted-foreground">Departmental resource optimization and AI oversight</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" className="border-primary text-primary hover:bg-primary/10">
+            <Button variant="outline" onClick={handleOptimizeRoute} className="border-primary text-primary hover:bg-primary/5">
+              <Navigation className="w-4 h-4 mr-2" />
+              Optimize Collection
+            </Button>
+            <Button className="bg-primary text-white">
               <BarChart3 className="w-4 h-4 mr-2" />
-              Download Report
+              Efficiency Report
             </Button>
           </div>
         </div>
@@ -76,12 +108,40 @@ export default function AdminDashboard() {
           <StatCard title="SLA Compliance" value="92%" sub="ON TIME" icon={<ShieldCheck className="text-green-500" />} />
         </div>
 
+        {optimizedRoute && (
+          <Card className="mb-8 border-none shadow-lg bg-primary/5 border-primary/20 overflow-hidden">
+            <CardHeader className="bg-primary/10 py-3">
+              <CardTitle className="text-sm font-bold flex items-center text-primary">
+                <RouteIcon className="w-4 h-4 mr-2" />
+                AI Generated Collection Path
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 overflow-x-auto">
+              <div className="flex items-center gap-4 min-w-max">
+                {optimizedRoute.map((p, idx) => (
+                  <div key={p.id} className="flex items-center gap-4">
+                    <div className="flex flex-col items-center">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${idx === 0 ? 'bg-primary text-white' : 'bg-white border text-primary'}`}>
+                        {idx === 0 ? 'H' : idx}
+                      </div>
+                      <span className="text-[10px] text-muted-foreground mt-1">{p.id.substring(0, 4)}</span>
+                    </div>
+                    {idx < optimizedRoute.length - 1 && <div className="w-8 h-0.5 bg-muted-foreground/20" />}
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
           <Card className="lg:col-span-2 border-none shadow-md rounded-2xl overflow-hidden">
             <CardHeader className="bg-white px-6 py-4 border-b flex flex-row items-center justify-between">
               <CardTitle className="text-xl font-bold">Priority Queue</CardTitle>
-              <div className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-md">
-                Sorted by AI Priority Score
+              <div className="flex gap-2">
+                <div className="text-[10px] text-muted-foreground bg-muted px-2 py-1 rounded-md flex items-center">
+                   <Sparkles className="w-3 h-3 mr-1 text-primary" /> AI Prioritized
+                </div>
               </div>
             </CardHeader>
             <Table>

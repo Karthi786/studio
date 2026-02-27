@@ -10,7 +10,7 @@ import {
 } from "recharts";
 import { 
   LayoutDashboard, AlertTriangle, CheckCircle2, Clock, 
-  TrendingUp, Map as MapIcon, BarChart3, ShieldAlert, Award
+  TrendingUp, Map as MapIcon, BarChart3, ShieldAlert, Award, BrainCircuit, Sparkles
 } from "lucide-react";
 import { calculateCleanlinessScore } from "@/lib/priority-engine";
 import { Badge } from "@/components/ui/badge";
@@ -53,16 +53,16 @@ const DEPT_PERFORMANCE = [
 export default function CityDashboard() {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
+  const [activeTab, setActiveTab] = useState("overview");
 
   useEffect(() => {
     const L = (window as any).L;
-    if (L && mapContainerRef.current && !mapRef.current) {
+    if (L && mapContainerRef.current && !mapRef.current && activeTab === "heatmap") {
       mapRef.current = L.map(mapContainerRef.current).setView([9.9252, 78.1198], 13);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap contributors'
       }).addTo(mapRef.current);
 
-      // Simple Heatmap simulation using Circles
       MOCK_ISSUES.forEach(issue => {
         const color = issue.severity >= 8 ? '#ef4444' : issue.severity >= 5 ? '#f59e0b' : '#10b981';
         L.circle([issue.lat, issue.lng], {
@@ -72,8 +72,24 @@ export default function CityDashboard() {
           radius: issue.severity * 50
         }).addTo(mapRef.current).bindPopup(`${issue.category} - Severity: ${issue.severity}`);
       });
+
+      // Add Predicted Hotspot Overlay
+      L.circle([9.9200, 78.1250], {
+        color: '#7c3aed',
+        fillColor: '#7c3aed',
+        fillOpacity: 0.2,
+        radius: 800,
+        dashArray: '5, 10'
+      }).addTo(mapRef.current).bindPopup(`<b>Predicted Surge Area</b><br/>High probability of waste accumulation next 48h.`);
     }
-  }, []);
+    
+    return () => {
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+    };
+  }, [activeTab]);
 
   const stats = {
     total: 124,
@@ -81,7 +97,8 @@ export default function CityDashboard() {
     resolved: 76,
     critical: 12,
     avgResolution: "2.8 Days",
-    slaBreaches: 4
+    slaBreaches: 4,
+    predictionConfidence: "89%"
   };
 
   const wardScores = [
@@ -98,27 +115,28 @@ export default function CityDashboard() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-bold text-primary">City Intelligence Dashboard</h1>
-            <p className="text-muted-foreground">Strategic urban monitoring and governance analytics</p>
+            <p className="text-muted-foreground">Predictive urban governance and resource modeling</p>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="bg-accent text-accent-foreground font-bold px-3 py-1">
-              LIVE MONITORING
+            <Badge variant="outline" className="bg-accent/20 text-primary border-primary/20 font-bold px-3 py-1 flex items-center gap-1">
+              <Sparkles className="w-3 h-3" />
+              AI PREDICTIONS ACTIVE
             </Badge>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <StatCard title="Total Issues" value={stats.total} icon={<LayoutDashboard className="text-primary" />} />
+          <StatCard title="Total Volume" value={stats.total} icon={<LayoutDashboard className="text-primary" />} />
           <StatCard title="Critical (Alert)" value={stats.critical} icon={<AlertTriangle className="text-red-500" />} />
-          <StatCard title="Avg Resolution" value={stats.avgResolution} icon={<Clock className="text-blue-500" />} />
-          <StatCard title="SLA Breaches" value={stats.slaBreaches} icon={<ShieldAlert className="text-orange-500" />} />
+          <StatCard title="SLA Compliance" value="94.2%" icon={<ShieldAlert className="text-green-500" />} />
+          <StatCard title="AI Accuracy" value={stats.predictionConfidence} icon={<BrainCircuit className="text-purple-500" />} />
         </div>
 
-        <Tabs defaultValue="overview" className="space-y-8">
+        <Tabs defaultValue="overview" className="space-y-8" onValueChange={setActiveTab}>
           <TabsList className="bg-white border p-1 rounded-xl">
-            <TabsTrigger value="overview" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">City Overview</TabsTrigger>
-            <TabsTrigger value="heatmap" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Issue Heatmap</TabsTrigger>
-            <TabsTrigger value="departments" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Department Audit</TabsTrigger>
+            <TabsTrigger value="overview" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Overview</TabsTrigger>
+            <TabsTrigger value="heatmap" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Predictive Heatmap</TabsTrigger>
+            <TabsTrigger value="departments" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Audit</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-8">
@@ -127,7 +145,7 @@ export default function CityDashboard() {
                 <CardHeader className="bg-white border-b">
                   <CardTitle className="text-lg flex items-center">
                     <TrendingUp className="w-5 h-5 mr-2 text-primary" />
-                    Weekly Reporting Trend
+                    Civic Reporting Trends
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6 h-[300px]">
@@ -147,7 +165,7 @@ export default function CityDashboard() {
                 <CardHeader className="bg-white border-b">
                   <CardTitle className="text-lg flex items-center">
                     <BarChart3 className="w-5 h-5 mr-2 text-primary" />
-                    Category Distribution
+                    Waste Composition Analysis
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6 h-[300px] flex justify-center">
@@ -176,7 +194,7 @@ export default function CityDashboard() {
               <CardHeader className="bg-white border-b">
                 <CardTitle className="text-lg flex items-center">
                   <Award className="w-5 h-5 mr-2 text-primary" />
-                  Ward Cleanliness Index
+                  Ward Cleanliness Scorecard
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6">
@@ -187,7 +205,7 @@ export default function CityDashboard() {
                       <div className={`text-4xl font-black mb-2 ${ward.score >= 90 ? 'text-green-600' : ward.score >= 70 ? 'text-yellow-600' : 'text-red-600'}`}>
                         {ward.score}
                       </div>
-                      <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">SCORE</p>
+                      <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">INDEX</p>
                     </div>
                   ))}
                 </div>
@@ -200,12 +218,11 @@ export default function CityDashboard() {
               <CardHeader className="bg-white border-b flex flex-row items-center justify-between">
                 <CardTitle className="text-lg flex items-center">
                   <MapIcon className="w-5 h-5 mr-2 text-primary" />
-                  Live Issue Density Map
+                  Predictive Hotspot Visualization
                 </CardTitle>
                 <div className="flex gap-4">
-                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-red-500"/> Critical</div>
-                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-amber-500"/> Medium</div>
-                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-green-500"/> Low</div>
+                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-red-500"/> Current Alert</div>
+                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-purple-500 opacity-40"/> AI Predicted Zone</div>
                 </div>
               </CardHeader>
               <div ref={mapContainerRef} className="h-[500px] w-full" />
@@ -217,7 +234,7 @@ export default function CityDashboard() {
               <CardHeader className="bg-white border-b">
                 <CardTitle className="text-lg flex items-center">
                   <ShieldAlert className="w-5 h-5 mr-2 text-primary" />
-                  Department Performance Comparison
+                  SLA & Performance Audit
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-8">
