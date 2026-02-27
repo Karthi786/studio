@@ -18,6 +18,7 @@
         "resolvedAt": { "type": "string", "format": "date-time" },
         "lat": { "type": "number" },
         "lng": { "type": "number" },
+        "ward": { "type": "string" },
         "reporterId": { "type": "string" },
         "reporterName": { "type": "string" },
         "severityScore": { "type": "integer" },
@@ -25,7 +26,7 @@
         "repostCount": { "type": "integer" },
         "isEscalated": { "type": "boolean" }
       },
-      "required": ["title", "category", "description", "status", "createdAt", "reporterId"]
+      "required": ["title", "category", "description", "status", "createdAt", "reporterId", "ward"]
     },
     "Support": {
       "title": "Support",

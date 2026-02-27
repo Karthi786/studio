@@ -1,7 +1,7 @@
 
 /**
  * @fileOverview Priority Engine for CleanMadurai.
- * Handles calculation of severity and priority scores for civic issues.
+ * Handles calculation of severity, priority scores, and cleanliness indices.
  */
 
 export const CATEGORY_WEIGHTS: Record<string, number> = {
@@ -13,20 +13,24 @@ export const CATEGORY_WEIGHTS: Record<string, number> = {
   "other": 3
 };
 
+/**
+ * Calculates severity based on category and description keywords.
+ */
 export function calculateSeverity(category: string, description: string): number {
   let score = CATEGORY_WEIGHTS[category.toLowerCase()] || 3;
 
-  // Keyword-based modifiers (simulating AI reasoning)
-  const highSeverityKeywords = ["dangerous", "hazard", "fire", "smoke", "accident", "emergency", "broken", "overflowing", "huge", "major"];
+  const highSeverityKeywords = ["dangerous", "hazard", "fire", "smoke", "accident", "emergency", "broken", "overflowing", "huge", "major", "toxic"];
   const desc = description.toLowerCase();
   
   const matches = highSeverityKeywords.filter(k => desc.includes(k)).length;
-  score += Math.min(matches, 2); // Max +2 from description keywords
+  score += Math.min(matches, 2);
 
-  // Cap at 10
   return Math.min(score, 10);
 }
 
+/**
+ * Calculates a dynamic priority score for sorting admin dashboards.
+ */
 export function calculatePriorityScore(severity: number, repostCount: number, createdAt: string): { score: number; isEscalated: boolean } {
   const createdDate = new Date(createdAt);
   const now = new Date();
@@ -42,4 +46,36 @@ export function calculatePriorityScore(severity: number, repostCount: number, cr
     score: parseFloat(score.toFixed(2)), 
     isEscalated 
   };
+}
+
+/**
+ * Calculates Ward Cleanliness Score (City Intelligence feature).
+ * Formula: 100 - (critical_issues * 2) - (avg_resolution_delay * 1.5)
+ */
+export function calculateCleanlinessScore(criticalIssues: number, avgDelayDays: number): { score: number; label: string } {
+  const base = 100;
+  const reduction = (criticalIssues * 5) + (avgDelayDays * 2);
+  const score = Math.max(0, Math.min(100, Math.round(base - reduction)));
+
+  let label = "Poor";
+  if (score >= 90) label = "Excellent";
+  else if (score >= 70) label = "Moderate";
+
+  return { score, label };
+}
+
+/**
+ * SLA Rules
+ * Critical issue (Severity >= 8) -> target 24-48 hours
+ * Normal issue -> target 5 days
+ */
+export function checkSLABreach(severity: number, createdAt: string, resolvedAt?: string): boolean {
+  const start = new Date(createdAt);
+  const end = resolvedAt ? new Date(resolvedAt) : new Date();
+  const hours = Math.abs(end.getTime() - start.getTime()) / (1000 * 60 * 60);
+
+  if (severity >= 8) {
+    return hours > 48;
+  }
+  return hours > 120; // 5 days
 }
