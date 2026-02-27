@@ -14,6 +14,8 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
         "imageUrl": { "type": "string" },
+        "proofImageUrl": { "type": "string" },
+        "resolvedAt": { "type": "string", "format": "date-time" },
         "lat": { "type": "number" },
         "lng": { "type": "number" },
         "reporterId": { "type": "string" },
@@ -36,6 +38,34 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["issueId", "userId", "createdAt"]
+    },
+    "StatusLog": {
+      "title": "StatusLog",
+      "description": "Log of status changes for an issue",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "issueId": { "type": "string" },
+        "previousStatus": { "type": "string" },
+        "newStatus": { "type": "string" },
+        "changedBy": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["issueId", "newStatus", "timestamp"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "User review for a resolved issue",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "issueId": { "type": "string" },
+        "userId": { "type": "string" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["issueId", "userId", "rating", "createdAt"]
     }
   },
   "auth": {
@@ -48,7 +78,15 @@
     },
     "/supports/{supportId}": {
       "schema": "Support",
-      "description": "Collection of issue supports to ensure one per user"
+      "description": "Collection of issue supports"
+    },
+    "/statusLogs/{logId}": {
+      "schema": "StatusLog",
+      "description": "History of status changes"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "User feedback on resolved issues"
     }
   }
 }
