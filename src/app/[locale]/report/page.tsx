@@ -15,8 +15,9 @@ import { analyzeIssue, type AnalyzeIssueOutput } from "@/ai/flows/analyze-issue-
 import { useToast } from "@/hooks/use-toast";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { db } from "@/lib/firebase";
+import { db, storage } from "@/lib/firebase";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { ref, uploadString, getDownloadURL } from "firebase/storage";
 
 const CATEGORIES = ["Roads", "Waste Management", "Electricity", "Water Supply", "Public Health", "Fire Hazard", "Law and Order", "Other"];
 
@@ -152,17 +153,21 @@ export default function ReportPage() {
     }
 
     setSubmitting(true);
-    const assignedDepartment = categoryToDepartment[category] || 'corporation';
     
     try {
-      // In a real app, upload photo to Firebase Storage first and get the URL.
-      // For this demo, we'll use the data URI, which is not ideal for production.
+      // 1. Upload image to Firebase Storage
+      const storageRef = ref(storage, `issues/${Date.now()}-${Math.random().toString(36).substring(7)}.jpg`);
+      const uploadResult = await uploadString(storageRef, photoDataUri, 'data_url');
+      const imageUrl = await getDownloadURL(uploadResult.ref);
+      
+      // 2. Save issue metadata to Firestore
+      const assignedDepartment = categoryToDepartment[category] || 'corporation';
       const docRef = await addDoc(collection(db, "issues"), {
         title,
         description,
         category,
         departmentAssigned: assignedDepartment,
-        imageUrl: photoDataUri, 
+        imageUrl: imageUrl, // Use the URL from Storage
         lat: location.lat,
         lng: location.lng,
         ward: "Ward X", // This would be determined from lat/lng in a real app
@@ -185,7 +190,14 @@ export default function ReportPage() {
 
     } catch (error) {
       console.error("Error submitting report: ", error);
-      toast({ variant: "destructive", title: "Submission Failed", description: "Could not save your report. Please try again." });
+      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred during submission.";
+      toast({ 
+          variant: "destructive", 
+          title: "Submission Failed", 
+          description: `Could not save your report. Please try again. Details: ${errorMessage}` 
+      });
+    } finally {
+      // 3. ALWAYS ensure the loading state is reset
       setSubmitting(false);
     }
   };
