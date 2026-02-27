@@ -1,3 +1,22 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "pothole",
+      "description": "A deep pothole on a busy street.",
+      "imageUrl": "https://images.unsplash.com/photo-1758486158509-3134ec0b9ab0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwb3Rob2xlJTIwcm9hZHxlbnwwfHx8fDE3NzIxMDMzMTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "pothole road"
+    },
+    {
+      "id": "garbage",
+      "description": "Accumulated garbage in a public park.",
+      "imageUrl": "https://images.unsplash.com/photo-1727859757709-88bfe821f2de?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxnYXJiYWdlJTIwd2FzdGV8ZW58MHx8fHwxNzcyMTg1MzA2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "garbage waste"
+    },
+    {
+      "id": "streetlight",
+      "description": "A broken streetlight flickering at night.",
+      "imageUrl": "https://images.unsplash.com/photo-1770447323553-5cd1b6711134?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxicm9rZW4lMjBzdHJlZXRsaWdodHxlbnwwfHx8fDE3NzIxODUzMDZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "broken streetlight"
+    }
+  ]
 }
