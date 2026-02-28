@@ -15,6 +15,7 @@ import {
 import { calculateCleanlinessScore, calculateDepartmentPerformance } from "@/lib/priority-engine";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useTranslations } from "next-intl";
 
 const MOCK_ISSUES = [
   { id: "1", ward: "Ward 1", severity: 8, status: "PENDING", category: "Electricity", createdAt: "2024-03-20", lat: 9.9252, lng: 78.1198 },
@@ -25,12 +26,12 @@ const MOCK_ISSUES = [
   { id: "6", ward: "Ward 4", severity: 7, status: "IN_PROGRESS", category: "Public Health", createdAt: "2024-03-17", lat: 9.9052, lng: 78.1198 },
 ];
 
-const CATEGORY_DATA = [
-  { name: 'Roads', value: 40, color: '#4CAF50' },
-  { name: 'Waste', value: 80, color: '#2E7D32' },
-  { name: 'Electricity', value: 30, color: '#DEFA8F' },
-  { name: 'Water', value: 20, color: '#2196F3' },
-  { name: 'Police', value: 15, color: '#F44336' },
+const CATEGORY_DATA_RAW = [
+  { nameKey: 'roads', value: 40, color: '#4CAF50' },
+  { nameKey: 'waste', value: 80, color: '#2E7D32' },
+  { nameKey: 'electricity', value: 30, color: '#DEFA8F' },
+  { nameKey: 'water', value: 20, color: '#2196F3' },
+  { nameKey: 'police', value: 15, color: '#F44336' },
 ];
 
 const DEPT_PERFORMANCE_RAW = [
@@ -50,6 +51,8 @@ export default function CityDashboard() {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const [activeTab, setActiveTab] = useState("overview");
+  const t = useTranslations("CityDashboard");
+  const tCategories = useTranslations("Categories");
 
   useEffect(() => {
     const L = (window as any).L;
@@ -83,16 +86,18 @@ export default function CityDashboard() {
     active: 248,
     resolved: 1000,
     critical: 42,
-    avgResolution: "2.8 Days",
+    avgResolution: t('avgResolutionValue'),
     slaBreaches: 14,
   };
 
   const wardScores = [
-    { ward: "Ward 1", score: calculateCleanlinessScore(2, 1.5).score },
-    { ward: "Ward 2", score: calculateCleanlinessScore(5, 3.2).score },
-    { ward: "Ward 3", score: calculateCleanlinessScore(0, 0.8).score },
-    { ward: "Ward 4", score: calculateCleanlinessScore(3, 2.1).score },
+    { ward: t('wards.ward1'), score: calculateCleanlinessScore(2, 1.5).score },
+    { ward: t('wards.ward2'), score: calculateCleanlinessScore(5, 3.2).score },
+    { ward: t('wards.ward3'), score: calculateCleanlinessScore(0, 0.8).score },
+    { ward: t('wards.ward4'), score: calculateCleanlinessScore(3, 2.1).score },
   ].sort((a, b) => b.score - a.score);
+
+  const categoryData = CATEGORY_DATA_RAW.map(c => ({...c, name: tCategories(c.nameKey as any)}));
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -100,23 +105,23 @@ export default function CityDashboard() {
       <main className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-primary">City Intelligence Dashboard</h1>
-            <p className="text-muted-foreground">Central command center for Madurai urban governance</p>
+            <h1 className="text-3xl font-bold text-primary">{t('title')}</h1>
+            <p className="text-muted-foreground">{t('description')}</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <StatCard title="Total Issues" value={stats.total} icon={<LayoutDashboard className="text-primary" />} />
-          <StatCard title="Active Critical" value={stats.critical} icon={<AlertTriangle className="text-red-500" />} />
-          <StatCard title="SLA Breaches" value={stats.slaBreaches} icon={<ShieldAlert className="text-orange-500" />} />
-          <StatCard title="Avg Resolution" value={stats.avgResolution} icon={<CheckCircle2 className="text-green-500" />} />
+          <StatCard title={t('stats.totalIssues')} value={stats.total} icon={<LayoutDashboard className="text-primary" />} />
+          <StatCard title={t('stats.activeCritical')} value={stats.critical} icon={<AlertTriangle className="text-red-500" />} />
+          <StatCard title={t('stats.slaBreaches')} value={stats.slaBreaches} icon={<ShieldAlert className="text-orange-500" />} />
+          <StatCard title={t('stats.avgResolution')} value={stats.avgResolution} icon={<CheckCircle2 className="text-green-500" />} />
         </div>
 
         <Tabs defaultValue="overview" className="space-y-8" onValueChange={setActiveTab}>
           <TabsList className="bg-white border p-1 rounded-xl">
-            <TabsTrigger value="overview" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Overview</TabsTrigger>
-            <TabsTrigger value="performance" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Department Rankings</TabsTrigger>
-            <TabsTrigger value="heatmap" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">Live Heatmap</TabsTrigger>
+            <TabsTrigger value="overview" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">{t('tabs.overview')}</TabsTrigger>
+            <TabsTrigger value="performance" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">{t('tabs.performance')}</TabsTrigger>
+            <TabsTrigger value="heatmap" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">{t('tabs.heatmap')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-8">
@@ -125,14 +130,14 @@ export default function CityDashboard() {
                 <CardHeader className="bg-white border-b">
                   <CardTitle className="text-lg flex items-center">
                     <BarChart3 className="w-5 h-5 mr-2 text-primary" />
-                    Issue Distribution by Category
+                    {t('charts.issueDistribution')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6 h-[300px] flex justify-center">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie data={CATEGORY_DATA} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                        {CATEGORY_DATA.map((entry, index) => (
+                      <Pie data={categoryData} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
+                        {categoryData.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
@@ -147,7 +152,7 @@ export default function CityDashboard() {
                 <CardHeader className="bg-white border-b">
                   <CardTitle className="text-lg flex items-center">
                     <Award className="w-5 h-5 mr-2 text-primary" />
-                    Ward Cleanliness Scorecard
+                    {t('charts.cleanlinessScorecard')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
@@ -177,7 +182,7 @@ export default function CityDashboard() {
               <CardHeader className="bg-white border-b">
                 <CardTitle className="text-lg flex items-center">
                   <Building className="w-5 h-5 mr-2 text-primary" />
-                  Department Performance Score
+                  {t('charts.deptPerformance')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-8">
@@ -189,7 +194,7 @@ export default function CityDashboard() {
                       <YAxis dataKey="name" type="category" width={100} />
                       <Tooltip />
                       <Legend />
-                      <Bar dataKey="score" name="Performance Score" fill="#2E7D32" radius={[0, 4, 4, 0]} />
+                      <Bar dataKey="score" name={t('charts.performanceScore')} fill="#2E7D32" radius={[0, 4, 4, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -202,11 +207,11 @@ export default function CityDashboard() {
               <CardHeader className="bg-white border-b flex flex-row items-center justify-between">
                 <CardTitle className="text-lg flex items-center">
                   <MapIcon className="w-5 h-5 mr-2 text-primary" />
-                  Live Issue Density Heatmap
+                  {t('charts.heatmapTitle')}
                 </CardTitle>
                 <div className="flex gap-4">
-                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-red-500"/> High Severity</div>
-                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-amber-500"/> Medium Severity</div>
+                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-red-500"/> {t('charts.highSeverity')}</div>
+                   <div className="flex items-center gap-1 text-xs"><div className="w-3 h-3 rounded-full bg-amber-500"/> {t('charts.mediumSeverity')}</div>
                 </div>
               </CardHeader>
               <div ref={mapContainerRef} className="h-[500px] w-full" />

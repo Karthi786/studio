@@ -18,20 +18,23 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { CheckCircle2 } from "lucide-react";
 import { MOCK_ISSUES, type MockIssue } from "@/lib/mock-data";
+import { useTranslations } from "next-intl";
 
 const MOCK_USER_ID = "user-citizen-123";
 
 // Mock history for a given issue
 const MOCK_HISTORY: TimelineEvent[] = [
-    { id: '1', status: 'RESOLVED', timestamp: format(new Date(), "MMM d, yyyy, h:mm a"), description: 'The issue has been resolved by the department.' },
-    { id: '2', status: 'IN_PROGRESS', timestamp: format(new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), description: 'Work has been started.' },
-    { id: '3', status: 'PENDING', timestamp: format(new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), description: 'Issue reported and awaiting action.' },
+    { id: '1', status: 'RESOLVED', timestamp: format(new Date(), "MMM d, yyyy, h:mm a"), descriptionKey: 'HistoryResolved' },
+    { id: '2', status: 'IN_PROGRESS', timestamp: format(new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), descriptionKey: 'HistoryInProgress' },
+    { id: '3', status: 'PENDING', timestamp: format(new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), descriptionKey: 'HistoryPending' },
 ].sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
 
 export default function UserIssueDetail() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const t = useTranslations("UserIssueDetail");
+  const tHistory = useTranslations("AdminIssueDetail.History");
   const [issue, setIssue] = useState<MockIssue | null>(null);
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
@@ -47,17 +50,16 @@ export default function UserIssueDetail() {
     const foundIssue = MOCK_ISSUES.find(i => i.id === id);
     if (foundIssue) {
         setIssue(foundIssue);
-        // Only show history for the resolved issue in the mock data
         if (foundIssue.status === 'RESOLVED') {
             setHistory(MOCK_HISTORY);
         } else {
             setHistory(MOCK_HISTORY.filter(h => h.status !== 'RESOLVED'));
         }
     } else {
-        toast({ variant: "destructive", title: "Issue not found" });
+        toast({ variant: "destructive", title: t('notFound') });
     }
 
-  }, [id, toast]);
+  }, [id, toast, t]);
 
   useEffect(() => {
     const L = (window as any).L;
@@ -74,8 +76,8 @@ export default function UserIssueDetail() {
     if (rating === 0) {
       toast({
         variant: "destructive",
-        title: "Rating Required",
-        description: "Please select a star rating.",
+        title: t('ratingRequiredTitle'),
+        description: t('ratingRequiredDescription'),
       });
       return;
     }
@@ -85,19 +87,19 @@ export default function UserIssueDetail() {
             console.log("Review Submitted (demo):", { issueId: id, rating, review });
             setHasReviewed(true);
             toast({
-                title: "Review Submitted",
-                description: "Thank you for your feedback!",
+                title: t('reviewSubmittedTitle'),
+                description: t('reviewSubmittedDescription'),
             });
         } catch (error) {
             console.error("Error submitting review:", error);
-            toast({ variant: "destructive", title: "Submission failed" });
+            toast({ variant: "destructive", title: t('submissionFailed') });
         } finally {
             setIsSubmitting(false);
         }
     }, 1000);
   };
 
-  if (!issue) return <div className="flex justify-center items-center h-screen">Loading...</div>;
+  if (!issue) return <div className="flex justify-center items-center h-screen">{t('loading')}</div>;
   
   const isReporter = issue.reporterId === MOCK_USER_ID;
 
@@ -109,7 +111,7 @@ export default function UserIssueDetail() {
           <Button variant="ghost" asChild className="mb-6 -ml-2 text-muted-foreground hover:text-primary">
             <Link href="/dashboard">
               <ArrowLeft className="mr-2 w-4 h-4" />
-              Back to Reports
+              {t('backToReports')}
             </Link>
           </Button>
 
@@ -118,11 +120,11 @@ export default function UserIssueDetail() {
               <Card className="border-none shadow-md rounded-3xl overflow-hidden">
                 <div className="grid grid-cols-1 md:grid-cols-2">
                   <div className="relative h-[300px] border-r">
-                    <div className="absolute top-4 left-4 z-10 bg-black/60 text-white text-[10px] font-bold px-2 py-1 rounded">ORIGINAL REPORT</div>
+                    <div className="absolute top-4 left-4 z-10 bg-black/60 text-white text-[10px] font-bold px-2 py-1 rounded">{t('originalReport')}</div>
                     <Image src={issue.imageUrl} alt="Before" fill className="object-cover" />
                   </div>
                   <div className="relative h-[300px] bg-muted/30">
-                    <div className="absolute top-4 left-4 z-10 bg-primary/80 text-white text-[10px] font-bold px-2 py-1 rounded">RESOLUTION PROOF</div>
+                    <div className="absolute top-4 left-4 z-10 bg-primary/80 text-white text-[10px] font-bold px-2 py-1 rounded">{t('resolutionProof')}</div>
                     {issue.proofImageUrl ? (
                       <>
                         <Image src={issue.proofImageUrl} alt="After" fill className="object-cover" />
@@ -132,7 +134,7 @@ export default function UserIssueDetail() {
                       </>
                     ) : (
                       <div className="h-full flex items-center justify-center p-6 text-center">
-                        <p className="text-sm text-muted-foreground italic">Resolution in progress...</p>
+                        <p className="text-sm text-muted-foreground italic">{t('resolutionInProgress')}</p>
                       </div>
                     )}
                   </div>
@@ -154,24 +156,24 @@ export default function UserIssueDetail() {
                     <div className="bg-primary/5 p-8 rounded-3xl border border-primary/10">
                       <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
                         <Star className="text-primary fill-primary w-5 h-5" />
-                        Rate Department Performance
+                        {t('ratePerformance')}
                       </h3>
                       <div className="space-y-6">
                         <div className="space-y-2">
-                          <Label>Your Rating</Label>
+                          <Label>{t('yourRating')}</Label>
                           <StarRating rating={rating} onRatingChange={setRating} />
                         </div>
                         <div className="space-y-2">
-                          <Label>Additional Feedback (Optional)</Label>
+                          <Label>{t('feedbackLabel')}</Label>
                           <Textarea 
-                            placeholder="Tell us how we did..." 
+                            placeholder={t('feedbackPlaceholder')}
                             className="bg-white"
                             value={review}
                             onChange={(e) => setReview(e.target.value)}
                           />
                         </div>
                         <Button onClick={handleSubmitReview} disabled={isSubmitting} className="w-full h-12 rounded-xl">
-                          {isSubmitting ? "Submitting..." : "Submit Review"}
+                          {isSubmitting ? t('submitting') : t('submitReview')}
                         </Button>
                       </div>
                     </div>
@@ -183,8 +185,8 @@ export default function UserIssueDetail() {
                         <CheckCircle2 className="text-white w-6 h-6" />
                       </div>
                       <div>
-                        <h4 className="font-bold text-green-800">Review Submitted</h4>
-                        <p className="text-sm text-green-600">Thank you for helping us improve our services.</p>
+                        <h4 className="font-bold text-green-800">{t('reviewSubmittedTitle')}</h4>
+                        <p className="text-sm text-green-600">{t('reviewSubmittedDescription')}</p>
                       </div>
                     </div>
                   )}
@@ -195,7 +197,7 @@ export default function UserIssueDetail() {
                 <CardHeader className="bg-muted/30 px-8 py-4 border-b">
                   <CardTitle className="text-lg flex items-center">
                     <MapPin className="w-5 h-5 mr-2 text-primary" />
-                    Location
+                    {t('location')}
                   </CardTitle>
                 </CardHeader>
                 <div ref={mapContainerRef} className="h-[300px] w-full" />
@@ -207,11 +209,11 @@ export default function UserIssueDetail() {
                 <CardHeader className="bg-muted/30 px-8 py-4 border-b">
                   <CardTitle className="text-lg flex items-center">
                     <History className="w-5 h-5 mr-2 text-primary" />
-                    Activity Timeline
+                    {t('activityTimeline')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-8">
-                  <Timeline events={history} />
+                   <Timeline events={history.map(h => ({...h, description: tHistory(h.descriptionKey as any)}))} />
                 </CardContent>
               </Card>
             </div>

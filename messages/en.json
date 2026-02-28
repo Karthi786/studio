@@ -59,5 +59,261 @@
     "TotalIssues": "Total Issues",
     "MyIssues": "My Issues",
     "Logout": "Logout"
+  },
+  "LandingPage": {
+    "Navbar": {
+      "home": "Home",
+      "features": "Features",
+      "howItWorks": "How It Works",
+      "reportIssue": "Report Issue",
+      "trackIssue": "Track Issue",
+      "login": "Login",
+      "tnLogoAlt": "Tamil Nadu Logo",
+      "siteTitle": "Tamil Nadu<br/>Civic Connect",
+      "siteTitleMobile": "TN Civic Connect",
+      "openMenu": "Open menu"
+    },
+    "Hero": {
+      "logoAlt": "Tamil Nadu Government Logo",
+      "title": "Clean Tamil Nadu, Smart Tamil Nadu",
+      "subtitle": "Report civic issues instantly and help build a better Tamil Nadu. Your voice matters in making our state cleaner and more efficient.",
+      "reportButton": "Report an Issue",
+      "trackButton": "Track Complaint"
+    },
+    "Features": {
+      "title": "Key Features",
+      "subtitle": "A platform designed for transparency and efficiency.",
+      "feature1": {
+        "title": "Report with Photo",
+        "description": "Easily capture and upload a photo of the civic issue. A picture is worth a thousand words."
+      },
+      "feature2": {
+        "title": "Track Complaint Status",
+        "description": "Stay updated on the progress of your complaint from 'Pending' to 'Resolved' in real-time."
+      },
+      "feature3": {
+        "title": "Support & Increase Priority",
+        "description": "Support existing complaints to increase their visibility and priority for faster resolution."
+      }
+    },
+    "HowItWorks": {
+      "title": "How It Works",
+      "subtitle": "A simple three-step process for a cleaner city.",
+      "step1": {
+        "title": "Step 1: Capture Issue",
+        "description": "Find a civic issue? Just open our app and click a photo."
+      },
+      "step2": {
+        "title": "Step 2: Upload & Submit",
+        "description": "Add a brief description, confirm the location, and submit your report in seconds."
+      },
+      "step3": {
+        "title": "Step 3: Department Resolves",
+        "description": "The concerned department is notified and takes action to resolve the issue."
+      }
+    },
+    "Footer": {
+      "siteTitle": "Tamil Nadu Civic Connect",
+      "description": "An initiative to bridge the gap between citizens and the government for a cleaner, smarter Tamil Nadu.",
+      "quickLinks": "Quick Links",
+      "reportIssue": "Report an Issue",
+      "trackStatus": "Track Status",
+      "adminLogin": "Admin Login",
+      "contactUs": "Contact Us",
+      "address": "Chennai, Tamil Nadu, India",
+      "email": "contact@tn.gov.in",
+      "phone": "1800-XXXX-XXXX",
+      "copyright": "Government of Tamil Nadu. All rights reserved."
+    }
+  },
+  "UserDashboard": {
+    "title": "Issue Dashboard",
+    "description": "Track all civic issues in Madurai",
+    "communityBoard": "Community Board",
+    "filters": {
+      "all": "All",
+      "pending": "Pending",
+      "inProgress": "In Progress",
+      "resolved": "Resolved"
+    },
+    "noIssues": "No issues to display for this filter.",
+    "supports": "Supports",
+    "proofUploaded": "Proof Uploaded",
+    "supported": "Supported",
+    "supportToast": "Thank you for your support!"
+  },
+  "ReportPage": {
+    "backToDashboard": "Back to {dashboard}",
+    "pageSubtitle": "Intelligent civic reporting powered by CleanMadurai AI.",
+    "summaryLabel": "Issue Summary",
+    "summaryPlaceholder": "e.g. Large pothole near Central Mall",
+    "photoLabel": "Photo Evidence",
+    "changePhoto": "Change",
+    "uploadPrompt": "Tap to capture or upload a photo",
+    "uploadHint": "PNG, JPG, WEBP up to 10MB",
+    "descriptionLabel": "Detailed Description",
+    "descriptionPlaceholder": "Provide more details about the problem for better AI analysis...",
+    "finalCategoryLabel": "Final Category (Confirm or Correct)",
+    "categoryPlaceholder": "Select a category",
+    "locationLabel": "Location",
+    "detectingLocation": "Detecting location...",
+    "buttons": {
+      "runAnalysis": "Run AI Validation & Classification",
+      "analyzing": "Analyzing Image...",
+      "confirmSubmit": "Confirm & Submit",
+      "submitting": "Submitting Report..."
+    },
+    "ai": {
+      "processing": "AI Processing...",
+      "assisted": "AI Assisted",
+      "insights": "AI Insights",
+      "anomaly": "Potential Anomaly",
+      "looksGood": "Looks Good",
+      "autoCategory": "AUTO-CATEGORY",
+      "autoSeverity": "AUTO-SEVERITY",
+      "warningTitle": "Warning:",
+      "warningDescription": "The AI suspects this image might be a stock photo, a screenshot, or not a real-world photo. Please proceed only if you are sure it's genuine.",
+      "analysisComplete": "AI Analysis Complete",
+      "detected": "Detected: {wasteType} (Confidence: {confidence}%)"
+    },
+    "errors": {
+      "noFileSelected": "No file selected.",
+      "invalidFileType": "Invalid file type. Please upload a JPG, PNG, or WEBP image.",
+      "fileTooLarge": "File is too large. Please upload an image under 10MB.",
+      "fileReadError": "Failed to read file.",
+      "invalidFileTitle": "Invalid File",
+      "rateLimitTitle": "Rate Limit Active",
+      "rateLimitDescription": "Please wait 10 seconds between analysis requests.",
+      "missingInfoTitle": "Missing Information",
+      "missingInfoDescription": "Please provide both a photo and a brief description for AI analysis.",
+      "aiServiceBusyTitle": "AI Service Busy",
+      "aiServiceBusyDescription": "The AI analysis service is currently under heavy load. Please try again in a moment or select a category manually.",
+      "analysisFailedDefault": "Could not reach the intelligence service. Please try again or select a category manually.",
+      "analysisTimeout": "The AI analysis is taking too long to respond. Please try again later or select a category manually.",
+      "analysisFailedTitle": "Analysis Failed",
+      "missingAllFieldsTitle": "Missing Information",
+      "missingAllFieldsDescription": "Please fill all fields, select a category, and upload a photo.",
+      "submitFailedTitle": "Submission Failed",
+      "submitFailedDescription": "Could not save your report. Please try again. Details: {message}"
+    },
+    "submitSuccessTitle": "Report Submitted!",
+    "submitSuccessDescription": "Your issue has been successfully submitted for review."
+  },
+  "Categories": {
+    "roads": "Roads",
+    "waste-management": "Waste Management",
+    "electricity": "Electricity",
+    "water-supply": "Water Supply",
+    "public-health": "Public Health",
+    "fire-hazard": "Fire Hazard",
+    "law-and-order": "Law and Order",
+    "other": "Other"
+  },
+  "UserIssueDetail": {
+    "loading": "Loading...",
+    "notFound": "Issue not found",
+    "backToReports": "Back to Reports",
+    "originalReport": "ORIGINAL REPORT",
+    "resolutionProof": "RESOLUTION PROOF",
+    "resolutionInProgress": "Resolution in progress...",
+    "ratePerformance": "Rate Department Performance",
+    "yourRating": "Your Rating",
+    "feedbackLabel": "Additional Feedback (Optional)",
+    "feedbackPlaceholder": "Tell us how we did...",
+    "submitReview": "Submit Review",
+    "submitting": "Submitting...",
+    "reviewSubmittedTitle": "Review Submitted",
+    "reviewSubmittedDescription": "Thank you for your feedback!",
+    "ratingRequiredTitle": "Rating Required",
+    "ratingRequiredDescription": "Please select a star rating.",
+    "submissionFailed": "Submission failed",
+    "location": "Location",
+    "activityTimeline": "Activity Timeline"
+  },
+  "AdminDashboard": {
+    "loading": "Loading...",
+    "description": "Departmental resource optimization and issue management",
+    "optimizeRoute": "Optimize Collection Route",
+    "taskQueue": "Priority Task Queue",
+    "aiPrioritized": "AI Prioritized",
+    "noIssuesAssigned": "No issues assigned to this department.",
+    "table": {
+      "issue": "Issue",
+      "details": "Details",
+      "priority": "Priority",
+      "status": "Status",
+      "severity": "Severity",
+      "supports": "Supports",
+      "action": "Action"
+    },
+    "noPendingIssues": "No pending issues to optimize.",
+    "routeOptimizedTitle": "Route Optimized",
+    "routeOptimizedDescription": "Best path generated for {count} pending collection points.",
+    "departments": {
+      "corporation": "Madurai Corporation",
+      "tneb": "TNEB (Electricity Board)",
+      "police": "Police Department",
+      "fire": "Fire & Rescue",
+      "city_monitor": "City-Wide Admin"
+    }
+  },
+  "AdminIssueDetail": {
+    "loading": "Loading...",
+    "notFound": "Issue not found",
+    "backToDashboard": "Back to Dashboard",
+    "originalReport": "ORIGINAL REPORT",
+    "resolutionProof": "RESOLUTION PROOF",
+    "proofImagePlaceholder": "Proof image will appear here",
+    "actionCenter": "Action Center",
+    "changeStatus": "Change Status",
+    "statusPending": "Pending Action",
+    "statusInProgress": "In Progress",
+    "statusResolved": "Resolved / Closed",
+    "uploadProof": "Upload Resolution Proof",
+    "imageSelected": "Image Selected",
+    "clickToSelect": "Click to select photo",
+    "statusTimeline": "Status Timeline",
+    "proofRequiredTitle": "Proof Required",
+    "proofRequiredDescription": "Please upload a photo proof to resolve this issue.",
+    "statusUpdatedTitle": "Status Updated",
+    "statusUpdatedDescription": "Issue status changed to {status}",
+    "updateFailedTitle": "Update failed",
+    "updateFailedDescription": "Could not update the issue status.",
+    "History": {
+      "HistoryResolved": "The issue has been resolved by the department.",
+      "HistoryInProgress": "Work has been started.",
+      "HistoryPending": "Issue reported and awaiting action."
+    }
+  },
+  "CityDashboard": {
+    "title": "City Intelligence Dashboard",
+    "description": "Central command center for Madurai urban governance",
+    "avgResolutionValue": "2.8 Days",
+    "stats": {
+      "totalIssues": "Total Issues",
+      "activeCritical": "Active Critical",
+      "slaBreaches": "SLA Breaches",
+      "avgResolution": "Avg Resolution"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "performance": "Department Rankings",
+      "heatmap": "Live Heatmap"
+    },
+    "charts": {
+      "issueDistribution": "Issue Distribution by Category",
+      "cleanlinessScorecard": "Ward Cleanliness Scorecard",
+      "deptPerformance": "Department Performance Score",
+      "performanceScore": "Performance Score",
+      "heatmapTitle": "Live Issue Density Heatmap",
+      "highSeverity": "High Severity",
+      "mediumSeverity": "Medium Severity"
+    },
+    "wards": {
+      "ward1": "Ward 1",
+      "ward2": "Ward 2",
+      "ward3": "Ward 3",
+      "ward4": "Ward 4"
+    }
   }
 }

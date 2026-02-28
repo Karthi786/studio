@@ -22,6 +22,7 @@ const MOCK_USER_ID = "user-citizen-123";
 
 export default function UserDashboard() {
   const t = useTranslations("Common");
+  const tDashboard = useTranslations("UserDashboard");
   const { toast } = useToast();
 
   const [allIssues, setAllIssues] = useState<MockIssue[]>(MOCK_ISSUES);
@@ -41,7 +42,7 @@ export default function UserDashboard() {
     );
     setSupportedIssues(prev => new Set(prev).add(id));
 
-    toast({ title: "Thank you for your support!" });
+    toast({ title: tDashboard('supportToast') });
   };
   
   const issuesToDisplay = (activeTab === 'community' ? allIssues : myIssues)
@@ -51,7 +52,7 @@ export default function UserDashboard() {
     if (issues.length === 0) {
       return (
         <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-muted-foreground/20">
-          <p className="text-muted-foreground mb-4">No issues to display for this filter.</p>
+          <p className="text-muted-foreground mb-4">{tDashboard('noIssues')}</p>
         </div>
       )
     }
@@ -90,12 +91,12 @@ export default function UserDashboard() {
                 <div className="flex items-center gap-4 text-sm font-medium">
                   <span className="flex items-center text-primary">
                     <ThumbsUp className="w-4 h-4 mr-1" />
-                    {issue.repostCount} Supports
+                    {issue.repostCount} {tDashboard('supports')}
                   </span>
                   {issue.status === "RESOLVED" && (
                     <span className="flex items-center text-green-600">
                       <CheckCircle2 className="w-4 h-4 mr-1" />
-                      Proof Uploaded
+                      {tDashboard('proofUploaded')}
                     </span>
                   )}
                 </div>
@@ -108,7 +109,7 @@ export default function UserDashboard() {
                   disabled={supportedIssues.has(issue.id) || issue.status === "RESOLVED" || isMyIssue}
                 >
                   <ThumbsUp className="mr-2 w-4 h-4" />
-                  {supportedIssues.has(issue.id) ? "Supported" : t('Support')}
+                  {supportedIssues.has(issue.id) ? tDashboard('supported') : t('Support')}
                 </Button>
                 <Button variant="ghost" asChild className="text-muted-foreground hover:text-primary">
                   <Link href={`/issue/${issue.id}`}>
@@ -129,8 +130,8 @@ export default function UserDashboard() {
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold">Issue Dashboard</h1>
-            <p className="text-muted-foreground">Track all civic issues in Madurai</p>
+            <h1 className="text-3xl font-bold">{tDashboard('title')}</h1>
+            <p className="text-muted-foreground">{tDashboard('description')}</p>
           </div>
           <Button asChild className="hidden sm:flex" size="lg">
             <Link href="/report">
@@ -148,15 +149,15 @@ export default function UserDashboard() {
         <Tabs defaultValue="community" className="w-full" onValueChange={setActiveTab}>
             <div className="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
               <TabsList className="bg-primary/5">
-                  <TabsTrigger value="community">Community Board</TabsTrigger>
+                  <TabsTrigger value="community">{tDashboard('communityBoard')}</TabsTrigger>
                   <TabsTrigger value="personal">{t('MyIssues')}</TabsTrigger>
               </TabsList>
               
               <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
-                <Button variant={filter === 'ALL' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('ALL')} className="rounded-md">All</Button>
-                <Button variant={filter === 'PENDING' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('PENDING')} className="rounded-md">Pending</Button>
-                <Button variant={filter === 'IN_PROGRESS' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('IN_PROGRESS')} className="rounded-md">In Progress</Button>
-                <Button variant={filter === 'RESOLVED' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('RESOLVED')} className="rounded-md">Resolved</Button>
+                <Button variant={filter === 'ALL' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('ALL')} className="rounded-md">{tDashboard('filters.all')}</Button>
+                <Button variant={filter === 'PENDING' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('PENDING')} className="rounded-md">{tDashboard('filters.pending')}</Button>
+                <Button variant={filter === 'IN_PROGRESS' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('IN_PROGRESS')} className="rounded-md">{tDashboard('filters.inProgress')}</Button>
+                <Button variant={filter === 'RESOLVED' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('RESOLVED')} className="rounded-md">{tDashboard('filters.resolved')}</Button>
               </div>
             </div>
 

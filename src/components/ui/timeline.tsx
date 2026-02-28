@@ -9,6 +9,7 @@ export type TimelineEvent = {
   status: string;
   timestamp: string;
   description?: string;
+  descriptionKey?: string;
 };
 
 interface TimelineProps {

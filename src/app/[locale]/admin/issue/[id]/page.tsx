@@ -16,15 +16,16 @@ import { useToast } from "@/hooks/use-toast";
 import { Timeline, type TimelineEvent } from "@/components/ui/timeline";
 import { format } from "date-fns";
 import { MOCK_ISSUES, type MockIssue } from "@/lib/mock-data";
+import { useTranslations } from "next-intl";
 
 
 type IssueStatus = "PENDING" | "IN_PROGRESS" | "RESOLVED";
 
 // Mock history for a given issue
 const MOCK_HISTORY: TimelineEvent[] = [
-    { id: '1', status: 'RESOLVED', timestamp: format(new Date(), "MMM d, yyyy, h:mm a"), description: 'The issue has been resolved by the department.' },
-    { id: '2', status: 'IN_PROGRESS', timestamp: format(new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), description: 'Work has been started.' },
-    { id: '3', status: 'PENDING', timestamp: format(new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), description: 'Issue reported and awaiting action.' },
+    { id: '1', status: 'RESOLVED', timestamp: format(new Date(), "MMM d, yyyy, h:mm a"), descriptionKey: 'HistoryResolved' },
+    { id: '2', status: 'IN_PROGRESS', timestamp: format(new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), descriptionKey: 'HistoryInProgress' },
+    { id: '3', status: 'PENDING', timestamp: format(new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), descriptionKey: 'HistoryPending' },
 ].sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
 
@@ -32,6 +33,8 @@ export default function AdminIssueDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { toast } = useToast();
+  const t = useTranslations("AdminIssueDetail");
+  const tHistory = useTranslations("AdminIssueDetail.History");
   const [issue, setIssue] = useState<MockIssue | null>(null);
   const [history, setHistory] = useState<TimelineEvent[]>([]);
   const [updating, setUpdating] = useState(false);
@@ -45,18 +48,17 @@ export default function AdminIssueDetail() {
     const foundIssue = MOCK_ISSUES.find(i => i.id === id);
     if (foundIssue) {
         setIssue(foundIssue);
-        // Only show history for the resolved issue in the mock data
         if (foundIssue.status === 'RESOLVED') {
             setHistory(MOCK_HISTORY);
         } else {
              setHistory(MOCK_HISTORY.filter(h => h.status !== 'RESOLVED'));
         }
     } else {
-        toast({ variant: "destructive", title: "Issue not found" });
+        toast({ variant: "destructive", title: t('notFound') });
         router.push("/admin");
     }
 
-  }, [id, router, toast]);
+  }, [id, router, toast, t]);
 
   useEffect(() => {
     const L = (window as any).L;
@@ -75,26 +77,24 @@ export default function AdminIssueDetail() {
     if (newStatus === "RESOLVED" && !proofImage && !issue.proofImageUrl) {
       toast({
         variant: "destructive",
-        title: "Proof Required",
-        description: "Please upload a photo proof to resolve this issue.",
+        title: t('proofRequiredTitle'),
+        description: t('proofRequiredDescription'),
       });
       return;
     }
 
     setUpdating(true);
     
-    // Simulate backend update
     setTimeout(() => {
         try {
             setIssue(prev => prev ? { ...prev, status: newStatus } : null);
              toast({
-                title: "Status Updated",
-                description: `Issue status changed to ${newStatus.replace("_", " ")}`,
+                title: t('statusUpdatedTitle'),
+                description: t('statusUpdatedDescription', { status: newStatus.replace("_", " ") }),
             });
-            console.log("Status updated (demo):", { issueId: id, newStatus });
         } catch (error) {
             console.error("Error updating status:", error);
-            toast({ variant: "destructive", title: "Update failed", description: "Could not update the issue status." });
+            toast({ variant: "destructive", title: t('updateFailedTitle'), description: t('updateFailedDescription') });
         } finally {
             setUpdating(false);
         }
@@ -108,7 +108,7 @@ export default function AdminIssueDetail() {
     }
   };
 
-  if (!issue) return <div className="flex justify-center items-center h-screen">Loading...</div>;
+  if (!issue) return <div className="flex justify-center items-center h-screen">{t('loading')}</div>;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -118,7 +118,7 @@ export default function AdminIssueDetail() {
           <Button variant="ghost" asChild className="mb-6 -ml-2 text-muted-foreground hover:text-primary">
             <Link href="/admin">
               <ArrowLeft className="mr-2 w-4 h-4" />
-              Back to Dashboard
+              {t('backToDashboard')}
             </Link>
           </Button>
 
@@ -127,17 +127,17 @@ export default function AdminIssueDetail() {
               <Card className="border-none shadow-md rounded-3xl overflow-hidden">
                 <div className="grid grid-cols-1 md:grid-cols-2">
                   <div className="relative h-[300px] border-r">
-                    <div className="absolute top-4 left-4 z-10 bg-black/60 text-white text-[10px] font-bold px-2 py-1 rounded">ORIGINAL REPORT</div>
+                    <div className="absolute top-4 left-4 z-10 bg-black/60 text-white text-[10px] font-bold px-2 py-1 rounded">{t('originalReport')}</div>
                     <Image src={issue.imageUrl} alt="Before" fill className="object-cover" />
                   </div>
                   <div className="relative h-[300px] bg-muted/30 flex items-center justify-center">
-                    <div className="absolute top-4 left-4 z-10 bg-primary/80 text-white text-[10px] font-bold px-2 py-1 rounded">RESOLUTION PROOF</div>
+                    <div className="absolute top-4 left-4 z-10 bg-primary/80 text-white text-[10px] font-bold px-2 py-1 rounded">{t('resolutionProof')}</div>
                     {issue.status === "RESOLVED" || proofImage ? (
                       <Image src={issue.proofImageUrl || proofImage || ""} alt="After" fill className="object-cover" />
                     ) : (
                       <div className="text-center p-6">
                         <Camera className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
-                        <p className="text-sm text-muted-foreground">Proof image will appear here</p>
+                        <p className="text-sm text-muted-foreground">{t('proofImagePlaceholder')}</p>
                       </div>
                     )}
                     {issue.status === "RESOLVED" && (
@@ -170,7 +170,7 @@ export default function AdminIssueDetail() {
                 <CardHeader className="bg-muted/30 px-8 py-4 border-b">
                   <CardTitle className="text-lg flex items-center">
                     <MapPin className="w-5 h-5 mr-2 text-primary" />
-                    Exact Location
+                    {t('exactLocation')}
                   </CardTitle>
                 </CardHeader>
                 <div ref={mapContainerRef} className="h-[300px] w-full" />
@@ -180,36 +180,36 @@ export default function AdminIssueDetail() {
             <div className="lg:col-span-4 space-y-8">
               <Card className="border-none shadow-xl rounded-3xl">
                 <CardHeader className="p-8 pb-0">
-                  <CardTitle className="text-xl">Action Center</CardTitle>
+                  <CardTitle className="text-xl">{t('actionCenter')}</CardTitle>
                 </CardHeader>
                 <CardContent className="p-8 space-y-6">
                   <div className="space-y-3">
-                    <Label>Change Status</Label>
+                    <Label>{t('changeStatus')}</Label>
                     <Select onValueChange={(value: IssueStatus) => handleStatusUpdate(value)} value={issue.status} disabled={updating}>
                       <SelectTrigger className="h-12 border-primary/20 focus:ring-primary">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="PENDING">Pending Action</SelectItem>
-                        <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                        <SelectItem value="RESOLVED">Resolved / Closed</SelectItem>
+                        <SelectItem value="PENDING">{t('statusPending')}</SelectItem>
+                        <SelectItem value="IN_PROGRESS">{t('statusInProgress')}</SelectItem>
+                        <SelectItem value="RESOLVED">{t('statusResolved')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   {issue.status !== "RESOLVED" && (
                     <div className="space-y-3">
-                      <Label>Upload Resolution Proof</Label>
+                      <Label>{t('uploadProof')}</Label>
                       <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-muted-foreground/20 rounded-2xl cursor-pointer hover:bg-muted/50 transition-colors">
                         {proofImage ? (
                           <div className="flex items-center gap-2 text-primary font-medium">
                             <CheckCircle className="w-5 h-5" />
-                            Image Selected
+                            {t('imageSelected')}
                           </div>
                         ) : (
                           <>
                             <Camera className="w-8 h-8 text-muted-foreground mb-2" />
-                            <span className="text-xs text-muted-foreground">Click to select photo</span>
+                            <span className="text-xs text-muted-foreground">{t('clickToSelect')}</span>
                           </>
                         )}
                         <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
@@ -220,9 +220,9 @@ export default function AdminIssueDetail() {
                   <div className="bg-muted/50 p-4 rounded-2xl border border-dashed border-muted-foreground/20">
                     <h4 className="text-sm font-bold mb-2 flex items-center">
                       <History className="w-4 h-4 mr-1 text-primary" />
-                      Status Timeline
+                      {t('statusTimeline')}
                     </h4>
-                    <Timeline events={history} />
+                    <Timeline events={history.map(h => ({...h, description: tHistory(h.descriptionKey as any)}))} />
                   </div>
                 </CardContent>
               </Card>
