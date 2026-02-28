@@ -41,3 +41,5 @@ export function PriorityBadge({ score, isEscalated }: PriorityBadgeProps) {
     </div>
   );
 }
+
+    

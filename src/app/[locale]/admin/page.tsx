@@ -19,15 +19,6 @@ import { MOCK_ISSUES, type MockIssue } from "@/lib/mock-data";
 import { useTranslations } from "next-intl";
 
 
-const departmentNames: Record<string, string> = {
-  corporation: 'Madurai Corporation',
-  tneb: 'TNEB (Electricity Board)',
-  police: 'Police Department',
-  fire: 'Fire & Rescue',
-  city_monitor: 'City-Wide Admin'
-};
-
-
 export default function AdminDashboard() {
   const { toast } = useToast();
   const t = useTranslations("AdminDashboard");
@@ -183,3 +174,5 @@ export default function AdminDashboard() {
     </div>
   );
 }
+
+    

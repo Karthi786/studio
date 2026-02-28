@@ -28,24 +28,18 @@ const MOCK_ISSUES = [
 
 const CATEGORY_DATA_RAW = [
   { nameKey: 'roads', value: 40, color: '#4CAF50' },
-  { nameKey: 'waste', value: 80, color: '#2E7D32' },
+  { nameKey: 'waste-management', value: 80, color: '#2E7D32' },
   { nameKey: 'electricity', value: 30, color: '#DEFA8F' },
-  { nameKey: 'water', value: 20, color: '#2196F3' },
-  { nameKey: 'police', value: 15, color: '#F44336' },
+  { nameKey: 'water-supply', value: 20, color: '#2196F3' },
+  { nameKey: 'law-and-order', value: 15, color: '#F44336' },
 ];
 
 const DEPT_PERFORMANCE_RAW = [
-  { name: 'Corporation', resolved: 120, pending: 45, avgTime: 3.4 },
-  { name: 'TNEB', resolved: 45, pending: 5, avgTime: 1.8 },
-  { name: 'Police', resolved: 22, pending: 10, avgTime: 2.1 },
-  { name: 'Fire & Rescue', resolved: 8, pending: 1, avgTime: 0.8 },
+  { name: 'corporation', resolved: 120, pending: 45, avgTime: 3.4 },
+  { name: 'tneb', resolved: 45, pending: 5, avgTime: 1.8 },
+  { name: 'police', resolved: 22, pending: 10, avgTime: 2.1 },
+  { name: 'fire', resolved: 8, pending: 1, avgTime: 0.8 },
 ];
-
-const DEPT_PERFORMANCE = DEPT_PERFORMANCE_RAW.map(d => ({
-  ...d,
-  score: calculateDepartmentPerformance(d.resolved, d.pending, d.avgTime)
-})).sort((a, b) => b.score - a.score);
-
 
 export default function CityDashboard() {
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -53,6 +47,13 @@ export default function CityDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const t = useTranslations("CityDashboard");
   const tCategories = useTranslations("Categories");
+  const tAdminDashboard = useTranslations("AdminDashboard.departments");
+
+  const DEPT_PERFORMANCE = DEPT_PERFORMANCE_RAW.map(d => ({
+    name: tAdminDashboard(d.name as any),
+    score: calculateDepartmentPerformance(d.resolved, d.pending, d.avgTime)
+  })).sort((a, b) => b.score - a.score);
+
 
   useEffect(() => {
     const L = (window as any).L;
@@ -191,7 +192,7 @@ export default function CityDashboard() {
                     <BarChart data={DEPT_PERFORMANCE} layout="vertical">
                       <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                       <XAxis type="number" />
-                      <YAxis dataKey="name" type="category" width={100} />
+                      <YAxis dataKey="name" type="category" width={150} />
                       <Tooltip />
                       <Legend />
                       <Bar dataKey="score" name={t('charts.performanceScore')} fill="#2E7D32" radius={[0, 4, 4, 0]} />
@@ -238,3 +239,5 @@ function StatCard({ title, value, icon }: { title: string; value: string | numbe
     </Card>
   );
 }
+
+    

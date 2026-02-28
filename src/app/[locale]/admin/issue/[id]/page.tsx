@@ -233,3 +233,5 @@ export default function AdminIssueDetail() {
     </div>
   );
 }
+
+    

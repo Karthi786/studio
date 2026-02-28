@@ -19,6 +19,11 @@ export function Header({ isAdmin = false, isCityAdmin = false }: HeaderProps) {
   const tCommon = useTranslations("Common");
 
   const handleLogout = () => {
+    // Clear mock auth state
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("userRole");
+      localStorage.removeItem("userDepartment");
+    }
     router.push("/login");
   };
 
@@ -61,3 +66,5 @@ export function Header({ isAdmin = false, isCityAdmin = false }: HeaderProps) {
     </header>
   );
 }
+
+    

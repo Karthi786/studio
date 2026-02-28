@@ -283,7 +283,8 @@
       "HistoryResolved": "The issue has been resolved by the department.",
       "HistoryInProgress": "Work has been started.",
       "HistoryPending": "Issue reported and awaiting action."
-    }
+    },
+    "exactLocation": "Exact Location"
   },
   "CityDashboard": {
     "title": "City Intelligence Dashboard",
@@ -317,3 +318,4 @@
     }
   }
 }
+    

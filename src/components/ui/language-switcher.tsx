@@ -1,3 +1,4 @@
+
 'use client';
 
 import { usePathname, useRouter } from '@/navigation';
@@ -10,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Globe } from 'lucide-react';
 
 export function LanguageSwitcher() {
   const t = useTranslations('LanguageSwitcher');
@@ -19,9 +21,6 @@ export function LanguageSwitcher() {
   const params = useParams();
 
   const onSelectChange = (value: string) => {
-    // When switching locales on a dynamic route, we need to provide the
-    // current path's parameters to `router.replace`. `useParams` from
-    // `next/navigation` gives us these parameters.
     router.replace(
       // The `href` type of `router.replace` is complex and can be a string
       // or an object. We provide an object with the pathname and params.
@@ -33,7 +32,8 @@ export function LanguageSwitcher() {
 
   return (
     <Select defaultValue={locale} onValueChange={onSelectChange}>
-      <SelectTrigger className="w-auto border-none bg-transparent shadow-none text-muted-foreground hover:text-primary focus:ring-0">
+      <SelectTrigger className="w-auto border-none bg-transparent shadow-none text-muted-foreground hover:text-primary focus:ring-0 gap-1">
+        <Globe className="w-4 h-4" />
         <SelectValue placeholder={t('label')} />
       </SelectTrigger>
       <SelectContent>
@@ -43,3 +43,5 @@ export function LanguageSwitcher() {
     </Select>
   );
 }
+
+    
