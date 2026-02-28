@@ -86,6 +86,7 @@ export default function ReportPage() {
   const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
   const [aiData, setAiData] = useState<AnalyzeIssueOutput | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [lastAnalysisTime, setLastAnalysisTime] = useState(0);
   
   const mapRef = useRef<any>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -139,6 +140,15 @@ export default function ReportPage() {
   };
   
   const handleAiAnalyze = async () => {
+    if (Date.now() - lastAnalysisTime < 10000) {
+      toast({
+        variant: "destructive",
+        title: "Rate Limit Active",
+        description: "Please wait 10 seconds between analysis requests.",
+      });
+      return;
+    }
+
     if (!photoDataUri || !description) {
       toast({
         variant: "destructive",
@@ -148,6 +158,7 @@ export default function ReportPage() {
       return;
     }
 
+    setLastAnalysisTime(Date.now());
     setAnalyzing(true);
     setAiData(null);
     
@@ -167,11 +178,20 @@ export default function ReportPage() {
       if (matchedCategory) {
         setCategory(matchedCategory);
       }
-      
-      toast({
-        title: "AI Analysis Complete",
-        description: `Detected: ${result.wasteType} (Confidence: ${Math.round(result.confidence * 100)}%)`,
-      });
+
+      if (result.aiSummary.includes("temporarily unavailable")) {
+        toast({
+          variant: "destructive",
+          title: "AI Service Busy",
+          description: "The AI analysis service is currently under heavy load. Please try again in a moment or select a category manually.",
+        });
+      } else {
+        toast({
+          title: "AI Analysis Complete",
+          description: `Detected: ${result.wasteType} (Confidence: ${Math.round(result.confidence * 100)}%)`,
+        });
+      }
+
     } catch (error: any) {
       console.error("AI Analysis Error:", error);
       let errorMessage = "Could not reach the intelligence service. Please try again or select a category manually.";
