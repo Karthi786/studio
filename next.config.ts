@@ -4,6 +4,9 @@ const withNextIntl = require('next-intl/plugin')('./src/i18n.ts');
 
 const nextConfig: NextConfig = {
   /* config options here */
+  serverActions: {
+    bodySizeLimit: '10mb',
+  },
   typescript: {
     ignoreBuildErrors: true,
   },
