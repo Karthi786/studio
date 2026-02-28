@@ -38,7 +38,8 @@
         "severityScore": { "type": "integer" },
         "priorityScore": { "type": "number" },
         "repostCount": { "type": "integer" },
-        "isEscalated": { "type": "boolean" }
+        "isEscalated": { "type": "boolean" },
+        "isAnomaly": { "type": "boolean" }
       },
       "required": ["title", "category", "description", "status", "createdAt", "reporterId", "ward", "departmentAssigned"]
     },

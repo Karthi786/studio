@@ -212,12 +212,10 @@ export default function ReportPage() {
         title,
         description,
         category,
-        departmentAssigned: assignedDepartment,
+        departmentAssigned,
         imageUrl: imageUrl,
-        location: {
-          lat: location.lat,
-          lng: location.lng,
-        },
+        lat: location.lat,
+        lng: location.lng,
         ward: 'Ward X', // Placeholder
         status: "PENDING",
         createdAt: serverTimestamp(),
