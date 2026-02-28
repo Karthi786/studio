@@ -15,8 +15,63 @@ import { analyzeIssue, type AnalyzeIssueOutput } from "@/ai/flows/analyze-issue-
 import { useToast } from "@/hooks/use-toast";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { getDownloadURL, ref, uploadString } from "firebase/storage";
+import { db, storage } from "@/lib/firebase";
 
-const CATEGORIES = ["Roads", "Waste Management", "Electricity", "Water Supply", "Public Health", "Fire Hazard", "Law and Order", "Other"];
+const CATEGORIES = ["roads", "waste-management", "electricity", "water-supply", "public-health", "fire-hazard", "law-and-order", "other"];
+const CATEGORY_DISPLAY: Record<string, string> = {
+  "roads": "Roads",
+  "waste-management": "Waste Management",
+  "electricity": "Electricity",
+  "water-supply": "Water Supply",
+  "public-health": "Public Health",
+  "fire-hazard": "Fire Hazard",
+  "law-and-order": "Law and Order",
+  "other": "Other"
+};
+
+const categoryToDepartment: Record<string, string> = {
+  "roads": "corporation",
+  "waste-management": "corporation",
+  "water-supply": "corporation",
+  "public-health": "corporation",
+  "electricity": "tneb",
+  "fire-hazard": "fire",
+  "law-and-order": "police",
+  "other": "corporation" 
+};
+
+
+const validateAndReadImage = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      return reject("No file selected.");
+    }
+    // Allow standard image formats
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      return reject("Invalid file type. Please upload a JPG, PNG, or WEBP image.");
+    }
+    // Match server action limit of 10MB
+    if (file.size > 10 * 1024 * 1024) { 
+      return reject("File is too large. Please upload an image under 10MB.");
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (reader.result) {
+        resolve(reader.result as string);
+      } else {
+        reject("Failed to read file.");
+      }
+    };
+    reader.onerror = () => {
+      reject("Error reading file.");
+    };
+    reader.readAsDataURL(file);
+  });
+};
+
 
 export default function ReportPage() {
   const router = useRouter();
@@ -40,9 +95,12 @@ export default function ReportPage() {
       navigator.geolocation.getCurrentPosition((position) => {
         const { latitude, longitude } = position.coords;
         setLocation({ lat: latitude, lng: longitude });
+      }, () => {
+        // Fallback on error/denial
+        setLocation({ lat: 9.9252, lng: 78.1198 });
       });
     } else {
-        // Fallback location for demo if geolocation is not available
+        // Fallback for browsers without geolocation
         setLocation({ lat: 9.9252, lng: 78.1198 });
     }
   }, []);
@@ -58,27 +116,28 @@ export default function ReportPage() {
     }
   }, [location]);
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setFileError(null);
+    setPhotoDataUri(null);
+    setAiData(null);
+
     const file = e.target.files?.[0];
     if (file) {
-      if (!['image/jpeg', 'image/png'].includes(file.type)) {
-        setFileError("Invalid file type. Please upload a JPG or PNG image.");
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) { // 5MB limit
-        setFileError("File is too large. Please upload an image under 5MB.");
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPhotoDataUri(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+        try {
+            const dataUri = await validateAndReadImage(file);
+            setPhotoDataUri(dataUri);
+        } catch (error: any) {
+            const errorMessage = typeof error === 'string' ? error : "An unknown error occurred during file validation.";
+            setFileError(errorMessage);
+            toast({
+                variant: "destructive",
+                title: "Invalid File",
+                description: errorMessage,
+            });
+        }
     }
   };
-
+  
   const handleAiAnalyze = async () => {
     if (!photoDataUri || !description) {
       toast({
@@ -91,26 +150,38 @@ export default function ReportPage() {
 
     setAnalyzing(true);
     setAiData(null);
+    
     try {
-      const result = await analyzeIssue({ photoDataUri, description });
+      const analysisPromise = analyzeIssue({ photoDataUri, description });
+      
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error("Analysis timed out after 20 seconds.")), 20000)
+      );
+
+      const result = await Promise.race([analysisPromise, timeoutPromise]) as AnalyzeIssueOutput;
+      
       setAiData(result);
       
       const aiCategory = result.wasteType.toLowerCase().replace(/\s+/g, '-');
-      const matchedCategory = CATEGORIES.find(c => c.toLowerCase().replace(/\s+/g, '-') === aiCategory);
+      const matchedCategory = CATEGORIES.find(c => c === aiCategory);
       if (matchedCategory) {
-        setCategory(matchedCategory.toLowerCase().replace(/\s+/g, '-'));
+        setCategory(matchedCategory);
       }
       
       toast({
         title: "AI Analysis Complete",
         description: `Detected: ${result.wasteType} (Confidence: ${Math.round(result.confidence * 100)}%)`,
       });
-    } catch (error) {
-      console.error(error);
+    } catch (error: any) {
+      console.error("AI Analysis Error:", error);
+      let errorMessage = "Could not reach the intelligence service. Please try again or select a category manually.";
+      if (error.message?.includes("timed out")) {
+          errorMessage = "The AI analysis is taking too long to respond. Please try again later or select a category manually.";
+      }
       toast({
         variant: "destructive",
         title: "Analysis Failed",
-        description: "Could not reach the intelligence service. Please select category manually.",
+        description: errorMessage,
       });
     } finally {
       setAnalyzing(false);
@@ -130,43 +201,50 @@ export default function ReportPage() {
     
     setSubmitting(true);
     
-    // Simulate backend processing
-    setTimeout(() => {
-        try {
-            // In a real app, localStorage is not ideal, but for a hackathon demo it's fine.
-            const newIssue = {
-                id: `issue-${Date.now()}`,
-                title,
-                description,
-                category,
-                imageUrl: photoDataUri,
-                lat: location.lat,
-                lng: location.lng,
-                status: "PENDING",
-                createdAt: new Date().toISOString(),
-                reporterId: "user-citizen-123", // Mock user
-                repostCount: 0,
-            };
-            console.log("New issue submitted (demo):", newIssue);
+    const assignedDepartment = categoryToDepartment[category] || "corporation";
 
-            toast({
-                title: "Report Submitted!",
-                description: `Your issue has been successfully submitted for review.`
-            });
-            router.push("/dashboard");
+    try {
+      const imageRef = ref(storage, `issues/${Date.now()}-${Math.random().toString(36).substring(2)}`);
+      const uploadResult = await uploadString(imageRef, photoDataUri, 'data_url');
+      const imageUrl = await getDownloadURL(uploadResult.ref);
 
-        } catch (error) {
-            console.error("Error submitting report (demo): ", error);
-            const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
-            toast({ 
-                variant: "destructive", 
-                title: "Submission Failed", 
-                description: `Could not save your report. Please try again. Details: ${errorMessage}` 
-            });
-        } finally {
-            setSubmitting(false);
-        }
-    }, 1500); // 1.5 second delay
+      await addDoc(collection(db, "issues"), {
+        title,
+        description,
+        category,
+        departmentAssigned: assignedDepartment,
+        imageUrl: imageUrl,
+        location: {
+          lat: location.lat,
+          lng: location.lng,
+        },
+        ward: 'Ward X', // Placeholder
+        status: "PENDING",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        reporterId: "user-citizen-123", // MOCK USER ID
+        reporterName: "Citizen User",
+        repostCount: 0,
+        severityScore: aiData?.suggestedSeverity || 5, // Default severity
+        isAnomaly: aiData?.isAnomaly || false,
+      });
+
+      toast({
+          title: "Report Submitted!",
+          description: `Your issue has been successfully submitted for review.`
+      });
+      router.push("/dashboard");
+
+    } catch (error: any) {
+        console.error("Submission Error:", error);
+        toast({ 
+            variant: "destructive", 
+            title: "Submission Failed", 
+            description: `Could not save your report. Please try again. Details: ${error.message}`
+        });
+    } finally {
+        setSubmitting(false);
+    }
   };
   
   const canAnalyze = photoDataUri && description && !analyzing;
@@ -225,8 +303,8 @@ export default function ReportPage() {
                     )}>
                       <Camera className="w-12 h-12 text-muted-foreground mb-2" />
                       <p className="text-sm text-muted-foreground">Tap to capture or upload a photo</p>
-                      <span className="text-xs text-muted-foreground/80 mt-1">PNG, JPG up to 5MB</span>
-                      <input type="file" className="hidden" accept="image/png, image/jpeg" capture="environment" onChange={handlePhotoUpload} />
+                      <span className="text-xs text-muted-foreground/80 mt-1">PNG, JPG, WEBP up to 10MB</span>
+                      <input type="file" className="hidden" accept="image/png, image/jpeg, image/webp" capture="environment" onChange={handlePhotoUpload} />
                     </label>
                   )}
                   {fileError && <p className="text-sm text-destructive font-medium">{fileError}</p>}
@@ -267,9 +345,9 @@ export default function ReportPage() {
                     <div className={cn("flex items-center justify-between text-xs font-bold uppercase tracking-widest", aiData.isAnomaly ? "text-destructive" : "text-primary")}>
                       <span className="flex items-center"><BrainCircuit className="w-3 h-3 mr-1" /> AI Insights</span>
                        {aiData.isAnomaly ? (
-                         <span className="flex items-center"><ShieldAlert className="w-3 h-3 mr-1" /> Anomaly Detected</span>
+                         <span className="flex items-center"><ShieldAlert className="w-3 h-3 mr-1" /> Potential Anomaly</span>
                        ) : (
-                         <span className="flex items-center"><CheckCircle className="w-3 h-3 mr-1 text-green-600" /> Verified</span>
+                         <span className="flex items-center"><CheckCircle className="w-3 h-3 mr-1 text-green-600" /> Looks Good</span>
                        )}
                     </div>
                     <div className="grid grid-cols-2 gap-4">
@@ -283,6 +361,11 @@ export default function ReportPage() {
                       </div>
                     </div>
                     <p className="text-xs italic text-muted-foreground">"{aiData.aiSummary}"</p>
+                    {aiData.isAnomaly && (
+                      <div className="text-xs text-destructive/80 font-medium p-2 bg-destructive/10 rounded-md mt-2">
+                          <span className="font-bold">Warning:</span> The AI suspects this image might be a stock photo, a screenshot, or not a real-world photo. Please proceed only if you are sure it's genuine.
+                      </div>
+                    )}
                   </div>
                 )}
                 
@@ -294,8 +377,8 @@ export default function ReportPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {CATEGORIES.map((cat) => (
-                        <SelectItem key={cat} value={cat.toLowerCase().replace(/\s+/g, '-')}>
-                          {cat}
+                        <SelectItem key={cat} value={cat}>
+                          {CATEGORY_DISPLAY[cat]}
                         </SelectItem>
                       ))}
                     </SelectContent>
