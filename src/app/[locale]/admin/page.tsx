@@ -14,25 +14,9 @@ import Image from "next/image";
 import { calculatePriorityScore } from "@/lib/priority-engine";
 import { optimizeRoute, type Point } from "@/lib/route-optimizer";
 import { useToast } from "@/hooks/use-toast";
-import { db } from "@/lib/firebase";
-import { collection, query, where, onSnapshot, Timestamp } from "firebase/firestore";
 import { format } from "date-fns";
+import { MOCK_ISSUES, type MockIssue } from "@/lib/mock-data";
 
-type IssueStatus = "PENDING" | "IN_PROGRESS" | "RESOLVED";
-
-type Issue = {
-  id: string;
-  title: string;
-  category: string;
-  status: IssueStatus;
-  createdAt: Timestamp;
-  imageUrl: string;
-  severityScore: number;
-  repostCount: number;
-  lat: number;
-  lng: number;
-  departmentAssigned: string;
-};
 
 const departmentNames: Record<string, string> = {
   corporation: 'Madurai Corporation',
@@ -45,7 +29,7 @@ const departmentNames: Record<string, string> = {
 
 export default function AdminDashboard() {
   const { toast } = useToast();
-  const [issues, setIssues] = useState<Issue[]>([]);
+  const [issues, setIssues] = useState<MockIssue[]>([]);
   const [loading, setLoading] = useState(true);
   const [optimizedRoute, setOptimizedRoute] = useState<Point[] | null>(null);
   const [userDepartment, setUserDepartment] = useState<string | null>(null);
@@ -55,27 +39,17 @@ export default function AdminDashboard() {
     const department = localStorage.getItem("userDepartment") || 'city_monitor';
     setUserDepartment(department);
 
-    const issuesRef = collection(db, "issues");
-    const q = department === 'city_monitor'
-      ? query(issuesRef)
-      : query(issuesRef, where("departmentAssigned", "==", department));
+    const filteredIssues = department === 'city_monitor'
+      ? MOCK_ISSUES
+      : MOCK_ISSUES.filter(issue => issue.departmentAssigned === department);
 
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const fetchedIssues: Issue[] = [];
-      querySnapshot.forEach((doc) => {
-        fetchedIssues.push({ id: doc.id, ...doc.data() } as Issue);
-      });
-
-      const sorted = [...fetchedIssues].sort((a, b) => {
-        const pA = calculatePriorityScore(a.category, a.repostCount, a.createdAt.toDate().toISOString()).score;
-        const pB = calculatePriorityScore(b.category, b.repostCount, b.createdAt.toDate().toISOString()).score;
-        return pB - pA;
-      });
-      setIssues(sorted);
-      setLoading(false);
+    const sorted = [...filteredIssues].sort((a, b) => {
+      const pA = calculatePriorityScore(a.category, a.repostCount, a.createdAt).score;
+      const pB = calculatePriorityScore(b.category, b.repostCount, b.createdAt).score;
+      return pB - pA;
     });
-
-    return () => unsubscribe();
+    setIssues(sorted);
+    setLoading(false);
   }, []);
 
   const handleOptimizeRoute = () => {
@@ -86,7 +60,7 @@ export default function AdminDashboard() {
         id: i.id,
         lat: i.lat,
         lng: i.lng,
-        priority: calculatePriorityScore(i.category, i.repostCount, i.createdAt.toDate().toISOString()).score
+        priority: calculatePriorityScore(i.category, i.repostCount, i.createdAt).score
       }));
 
     if(targets.length === 0) {
@@ -151,7 +125,7 @@ export default function AdminDashboard() {
               </TableHeader>
               <TableBody>
                 {issues.map((issue) => {
-                  const { score, isEscalated } = calculatePriorityScore(issue.category, issue.repostCount, issue.createdAt.toDate().toISOString());
+                  const { score, isEscalated } = calculatePriorityScore(issue.category, issue.repostCount, issue.createdAt);
                   return (
                     <TableRow key={issue.id} className="hover:bg-muted/20 transition-colors">
                       <TableCell>
@@ -162,7 +136,7 @@ export default function AdminDashboard() {
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-bold text-sm">{issue.title}</span>
-                          <span className="text-xs text-muted-foreground capitalize">{issue.category.replace('-', ' ')} • {format(issue.createdAt.toDate(), "PPP")}</span>
+                          <span className="text-xs text-muted-foreground capitalize">{issue.category.replace('-', ' ')} • {format(new Date(issue.createdAt), "PPP")}</span>
                         </div>
                       </TableCell>
                       <TableCell>

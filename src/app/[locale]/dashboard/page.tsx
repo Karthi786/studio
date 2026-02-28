@@ -1,123 +1,57 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@/navigation";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PriorityBadge } from "@/components/ui/priority-badge";
-import { PlusCircle, MapPin, Calendar, ArrowRight, ThumbsUp, Medal, FileText, CheckCircle2 } from "lucide-react";
+import { PlusCircle, MapPin, Calendar, ArrowRight, ThumbsUp, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
 import { calculatePriorityScore } from "@/lib/priority-engine";
 import { useTranslations } from "next-intl";
-import { db } from "@/lib/firebase";
-import { collection, query, onSnapshot, orderBy, where, doc, runTransaction, serverTimestamp, Timestamp } from "firebase/firestore";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { MOCK_ISSUES, type MockIssue } from "@/lib/mock-data";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type IssueStatus = "PENDING" | "IN_PROGRESS" | "RESOLVED";
-
-type Issue = {
-  id: string;
-  title: string;
-  category: string;
-  status: IssueStatus;
-  createdAt: Timestamp;
-  imageUrl: string;
-  repostCount: number;
-  reporterId: string;
-};
-
-// Mock current user ID. In a real app, this would come from an auth context (e.g., useUser()).
+// Mock current user ID.
 const MOCK_USER_ID = "user-citizen-123";
 
 export default function UserDashboard() {
   const t = useTranslations("Common");
   const { toast } = useToast();
-  const [allIssues, setAllIssues] = useState<Issue[]>([]);
-  const [myIssues, setMyIssues] = useState<Issue[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [supportedIssues, setSupportedIssues] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    // Listener for all issues
-    const allIssuesQuery = query(collection(db, "issues"), orderBy("createdAt", "desc"));
-    const unsubscribeAll = onSnapshot(allIssuesQuery, (querySnapshot) => {
-      const issuesData: Issue[] = [];
-      querySnapshot.forEach((doc) => {
-        issuesData.push({ id: doc.id, ...doc.data() } as Issue);
-      });
-      setAllIssues(issuesData);
-      setLoading(false);
-    });
+  const [allIssues, setAllIssues] = useState<MockIssue[]>(MOCK_ISSUES);
+  const [supportedIssues, setSupportedIssues] = useState<Set<string>>(new Set(["issue-4"]));
+  const [activeTab, setActiveTab] = useState('community');
+  const [filter, setFilter] = useState<MockIssue['status'] | 'ALL'>('ALL');
 
-    // Listener for my issues
-    const myIssuesQuery = query(collection(db, "issues"), where("reporterId", "==", MOCK_USER_ID), orderBy("createdAt", "desc"));
-    const unsubscribeMy = onSnapshot(myIssuesQuery, (querySnapshot) => {
-      const issuesData: Issue[] = [];
-      querySnapshot.forEach((doc) => {
-        issuesData.push({ id: doc.id, ...doc.data() } as Issue);
-      });
-      setMyIssues(issuesData);
-    });
+  const myIssues = allIssues.filter(issue => issue.reporterId === MOCK_USER_ID);
 
-    // Listener for user's supported issues
-    const supportsQuery = query(collection(db, `users/${MOCK_USER_ID}/supportedIssues`));
-    const unsubscribeSupports = onSnapshot(supportsQuery, (querySnapshot) => {
-        const supported = new Set<string>();
-        querySnapshot.forEach((doc) => {
-            supported.add(doc.id);
-        });
-        setSupportedIssues(supported);
-    });
-
-    return () => {
-      unsubscribeAll();
-      unsubscribeMy();
-      unsubscribeSupports();
-    };
-  }, []);
-
-  const handleSupport = async (id: string) => {
+  const handleSupport = (id: string) => {
     if (supportedIssues.has(id)) return;
 
-    const issueRef = doc(db, "issues", id);
-    const supportRef = doc(db, `issues/${id}/supports`, MOCK_USER_ID);
-    const userSupportRef = doc(db, `users/${MOCK_USER_ID}/supportedIssues`, id);
+    setAllIssues(prevIssues => 
+      prevIssues.map(issue => 
+        issue.id === id ? { ...issue, repostCount: issue.repostCount + 1 } : issue
+      )
+    );
+    setSupportedIssues(prev => new Set(prev).add(id));
 
-    try {
-      await runTransaction(db, async (transaction) => {
-        const issueDoc = await transaction.get(issueRef);
-        if (!issueDoc.exists()) {
-          throw "Issue does not exist!";
-        }
-
-        // Increment repostCount on the issue
-        const newRepostCount = (issueDoc.data().repostCount || 0) + 1;
-        transaction.update(issueRef, { repostCount: newRepostCount });
-
-        // Add a record of the user's support
-        transaction.set(supportRef, { createdAt: serverTimestamp() });
-        
-        // Add a record to the user's own collection for quick checking
-        transaction.set(userSupportRef, { supportedAt: serverTimestamp() });
-      });
-
-      toast({ title: "Thank you for your support!" });
-    } catch (e) {
-      console.error("Support transaction failed: ", e);
-      toast({ variant: "destructive", title: "Failed to add support" });
-    }
+    toast({ title: "Thank you for your support!" });
   };
+  
+  const issuesToDisplay = (activeTab === 'community' ? allIssues : myIssues)
+    .filter(issue => filter === 'ALL' || issue.status === filter);
 
-  const renderIssueList = (issues: Issue[]) => {
+  const renderIssueList = (issues: MockIssue[]) => {
     if (issues.length === 0) {
       return (
         <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-muted-foreground/20">
-          <p className="text-muted-foreground mb-4">No issues to display.</p>
+          <p className="text-muted-foreground mb-4">No issues to display for this filter.</p>
         </div>
       )
     }
@@ -125,12 +59,12 @@ export default function UserDashboard() {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {issues.map((issue) => {
-          const { score, isEscalated } = calculatePriorityScore(issue.category, issue.repostCount, issue.createdAt.toDate().toISOString());
+          const { score, isEscalated } = calculatePriorityScore(issue.category, issue.repostCount, issue.createdAt);
           const isMyIssue = issue.reporterId === MOCK_USER_ID;
           return (
             <Card key={issue.id} className="overflow-hidden border-none shadow-md hover:shadow-lg transition-shadow rounded-2xl flex flex-col group">
               <div className="relative h-48 w-full">
-                <Image src={issue.imageUrl} alt={issue.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
+                <Image src={issue.imageUrl} alt={issue.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" data-ai-hint="garbage waste" />
                 <div className="absolute top-4 right-4">
                   <PriorityBadge score={score} isEscalated={isEscalated} />
                 </div>
@@ -145,7 +79,7 @@ export default function UserDashboard() {
                   <StatusBadge status={issue.status} />
                   <span className="text-xs text-muted-foreground font-medium flex items-center">
                     <Calendar className="w-3 h-3 mr-1" />
-                    {format(issue.createdAt.toDate(), "PPP")}
+                    {format(new Date(issue.createdAt), "PPP")}
                   </span>
                 </div>
                 <h3 className="text-xl font-bold mb-1 truncate">{issue.title}</h3>
@@ -193,12 +127,6 @@ export default function UserDashboard() {
     <div className="min-h-screen bg-background text-foreground">
       <Header />
       <main className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-          <EngagementCard title="Reports Filed" value={myIssues.length} icon={<FileText className="text-primary" />} />
-          <EngagementCard title="Support Given" value={supportedIssues.size} icon={<ThumbsUp className="text-blue-500" />} />
-          <EngagementCard title="Resolved" value={myIssues.filter(i => i.status === "RESOLVED").length} icon={<CheckCircle2 className="text-green-500" />} />
-        </div>
-
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold">Issue Dashboard</h1>
@@ -217,36 +145,30 @@ export default function UserDashboard() {
           </Button>
         </div>
 
-        <Tabs defaultValue="community" className="w-full">
-            <TabsList className="mb-4 bg-primary/5">
-                <TabsTrigger value="community">Community Board</TabsTrigger>
-                <TabsTrigger value="personal">{t('MyIssues')}</TabsTrigger>
-            </TabsList>
+        <Tabs defaultValue="community" className="w-full" onValueChange={setActiveTab}>
+            <div className="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+              <TabsList className="bg-primary/5">
+                  <TabsTrigger value="community">Community Board</TabsTrigger>
+                  <TabsTrigger value="personal">{t('MyIssues')}</TabsTrigger>
+              </TabsList>
+              
+              <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
+                <Button variant={filter === 'ALL' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('ALL')} className="rounded-md">All</Button>
+                <Button variant={filter === 'PENDING' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('PENDING')} className="rounded-md">Pending</Button>
+                <Button variant={filter === 'IN_PROGRESS' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('IN_PROGRESS')} className="rounded-md">In Progress</Button>
+                <Button variant={filter === 'RESOLVED' ? 'default' : 'ghost'} size="sm" onClick={() => setFilter('RESOLVED')} className="rounded-md">Resolved</Button>
+              </div>
+            </div>
+
             <TabsContent value="community">
-                {loading ? <p>Loading issues...</p> : renderIssueList(allIssues)}
+                {renderIssueList(issuesToDisplay)}
             </TabsContent>
             <TabsContent value="personal">
-                {loading ? <p>Loading your issues...</p> : renderIssueList(myIssues)}
+                {renderIssueList(issuesToDisplay)}
             </TabsContent>
         </Tabs>
 
       </main>
     </div>
-  );
-}
-
-function EngagementCard({ title, value, icon }: { title: string; value: number; icon: React.ReactNode }) {
-  return (
-    <Card className="border-none shadow-md rounded-2xl bg-white/50 backdrop-blur-sm border border-white/20">
-      <CardContent className="p-6 flex items-center justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider">{title}</p>
-          <p className="text-3xl font-black mt-1">{value}</p>
-        </div>
-        <div className="w-12 h-12 rounded-2xl bg-muted/50 flex items-center justify-center shadow-inner">
-          {icon}
-        </div>
-      </CardContent>
-    </Card>
   );
 }

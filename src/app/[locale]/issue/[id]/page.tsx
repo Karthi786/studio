@@ -15,33 +15,24 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { Timeline, type TimelineEvent } from "@/components/ui/timeline";
 import { StarRating } from "@/components/ui/star-rating";
 import { useToast } from "@/hooks/use-toast";
-import { db } from "@/lib/firebase";
-import { doc, onSnapshot, addDoc, collection, serverTimestamp, Timestamp } from "firebase/firestore";
 import { format } from "date-fns";
 import { CheckCircle2 } from "lucide-react";
-
-type IssueStatus = "PENDING" | "IN_PROGRESS" | "RESOLVED";
-
-type Issue = {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  status: IssueStatus;
-  createdAt: Timestamp;
-  imageUrl: string;
-  proofImageUrl?: string;
-  lat: number;
-  lng: number;
-  reporterId: string;
-};
+import { MOCK_ISSUES, type MockIssue } from "@/lib/mock-data";
 
 const MOCK_USER_ID = "user-citizen-123";
+
+// Mock history for a given issue
+const MOCK_HISTORY: TimelineEvent[] = [
+    { id: '1', status: 'RESOLVED', timestamp: format(new Date(), "MMM d, yyyy, h:mm a"), description: 'The issue has been resolved by the department.' },
+    { id: '2', status: 'IN_PROGRESS', timestamp: format(new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), description: 'Work has been started.' },
+    { id: '3', status: 'PENDING', timestamp: format(new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), description: 'Issue reported and awaiting action.' },
+].sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
 
 export default function UserIssueDetail() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
-  const [issue, setIssue] = useState<Issue | null>(null);
+  const [issue, setIssue] = useState<MockIssue | null>(null);
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,46 +44,19 @@ export default function UserIssueDetail() {
   useEffect(() => {
     if (!id) return;
     
-    const issueRef = doc(db, "issues", id);
-    const unsubscribeIssue = onSnapshot(issueRef, (docSnap) => {
-      if (docSnap.exists()) {
-        setIssue({ id: docSnap.id, ...docSnap.data() } as Issue);
-      } else {
-        toast({ variant: "destructive", title: "Issue not found" });
-      }
-    });
-
-    const reviewsRef = collection(db, "reviews");
-    const unsubscribeReviews = onSnapshot(reviewsRef, (querySnapshot) => {
-      querySnapshot.forEach((doc) => {
-        if (doc.data().issueId === id && doc.data().userId === MOCK_USER_ID) {
-          setHasReviewed(true);
+    const foundIssue = MOCK_ISSUES.find(i => i.id === id);
+    if (foundIssue) {
+        setIssue(foundIssue);
+        // Only show history for the resolved issue in the mock data
+        if (foundIssue.status === 'RESOLVED') {
+            setHistory(MOCK_HISTORY);
+        } else {
+            setHistory(MOCK_HISTORY.filter(h => h.status !== 'RESOLVED'));
         }
-      });
-    });
+    } else {
+        toast({ variant: "destructive", title: "Issue not found" });
+    }
 
-    const historyRef = collection(db, `statusLogs`);
-    const unsubscribeHistory = onSnapshot(historyRef, (querySnapshot) => {
-        const logs: TimelineEvent[] = [];
-        querySnapshot.forEach((doc) => {
-            if(doc.data().issueId === id) {
-              const data = doc.data();
-              logs.push({
-                id: doc.id,
-                status: data.newStatus,
-                timestamp: data.timestamp ? format(data.timestamp.toDate(), "MMM d, yyyy, h:mm a") : "N/A",
-                description: `Status changed to ${data.newStatus.replace("_", " ")}`
-              });
-            }
-        });
-        setHistory(logs.sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
-    });
-
-    return () => {
-      unsubscribeIssue();
-      unsubscribeReviews();
-      unsubscribeHistory();
-    };
   }, [id, toast]);
 
   useEffect(() => {
@@ -116,25 +80,21 @@ export default function UserIssueDetail() {
       return;
     }
     setIsSubmitting(true);
-    try {
-      await addDoc(collection(db, "reviews"), {
-        issueId: id,
-        userId: MOCK_USER_ID,
-        rating,
-        comment: review,
-        createdAt: serverTimestamp(),
-      });
-      setHasReviewed(true);
-      toast({
-        title: "Review Submitted",
-        description: "Thank you for your feedback!",
-      });
-    } catch (error) {
-      console.error("Error submitting review:", error);
-      toast({ variant: "destructive", title: "Submission failed" });
-    } finally {
-      setIsSubmitting(false);
-    }
+    setTimeout(() => {
+        try {
+            console.log("Review Submitted (demo):", { issueId: id, rating, review });
+            setHasReviewed(true);
+            toast({
+                title: "Review Submitted",
+                description: "Thank you for your feedback!",
+            });
+        } catch (error) {
+            console.error("Error submitting review:", error);
+            toast({ variant: "destructive", title: "Submission failed" });
+        } finally {
+            setIsSubmitting(false);
+        }
+    }, 1000);
   };
 
   if (!issue) return <div className="flex justify-center items-center h-screen">Loading...</div>;
@@ -182,7 +142,7 @@ export default function UserIssueDetail() {
                     <StatusBadge status={issue.status} />
                     <div className="flex items-center text-sm text-muted-foreground">
                       <Calendar className="w-4 h-4 mr-1" />
-                      {issue.createdAt ? format(issue.createdAt.toDate(), "PPP") : "N/A"}
+                      {format(new Date(issue.createdAt), "PPP")}
                     </div>
                   </div>
                   <h1 className="text-3xl font-bold mb-4">{issue.title}</h1>

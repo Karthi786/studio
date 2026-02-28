@@ -15,28 +15,8 @@ import { analyzeIssue, type AnalyzeIssueOutput } from "@/ai/flows/analyze-issue-
 import { useToast } from "@/hooks/use-toast";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { db, storage } from "@/lib/firebase";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { ref, uploadString, getDownloadURL } from "firebase/storage";
 
 const CATEGORIES = ["Roads", "Waste Management", "Electricity", "Water Supply", "Public Health", "Fire Hazard", "Law and Order", "Other"];
-
-const categoryToDepartment: Record<string, string> = {
-  'roads': 'corporation',
-  'waste-management': 'corporation',
-  'electricity': 'tneb',
-  'water-supply': 'corporation',
-  'public-health': 'corporation',
-  'fire-hazard': 'fire',
-  'law-and-order': 'police',
-  'other': 'corporation'
-};
-
-// Mock user details. In a real app, this comes from an auth provider/hook.
-const MOCK_USER = {
-  uid: "user-citizen-123",
-  displayName: "Citizen User"
-};
 
 export default function ReportPage() {
   const router = useRouter();
@@ -61,6 +41,9 @@ export default function ReportPage() {
         const { latitude, longitude } = position.coords;
         setLocation({ lat: latitude, lng: longitude });
       });
+    } else {
+        // Fallback location for demo if geolocation is not available
+        setLocation({ lat: 9.9252, lng: 78.1198 });
     }
   }, []);
 
@@ -144,61 +127,46 @@ export default function ReportPage() {
       });
       return;
     }
-    if (aiData?.isAnomaly) {
-      toast({
-        variant: "destructive",
-        title: "Potential Anomaly",
-        description: "Our AI has flagged this image as potentially invalid. Submission has been logged for review but may not be processed.",
-      });
-    }
-
+    
     setSubmitting(true);
     
-    try {
-      // 1. Upload image to Firebase Storage
-      const storageRef = ref(storage, `issues/${Date.now()}-${Math.random().toString(36).substring(7)}.jpg`);
-      const uploadResult = await uploadString(storageRef, photoDataUri, 'data_url');
-      const imageUrl = await getDownloadURL(uploadResult.ref);
-      
-      // 2. Save issue metadata to Firestore
-      const assignedDepartment = categoryToDepartment[category] || 'corporation';
-      const docRef = await addDoc(collection(db, "issues"), {
-        title,
-        description,
-        category,
-        departmentAssigned: assignedDepartment,
-        imageUrl: imageUrl,
-        lat: location.lat,
-        lng: location.lng,
-        ward: "Ward X", // This would be determined from lat/lng in a real app
-        status: "PENDING",
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        reporterId: MOCK_USER.uid,
-        reporterName: MOCK_USER.displayName,
-        severityScore: aiData?.suggestedSeverity || 5, // Default severity
-        repostCount: 0,
-        isEscalated: false,
-        isAnomaly: aiData?.isAnomaly || false,
-      });
+    // Simulate backend processing
+    setTimeout(() => {
+        try {
+            // In a real app, localStorage is not ideal, but for a hackathon demo it's fine.
+            const newIssue = {
+                id: `issue-${Date.now()}`,
+                title,
+                description,
+                category,
+                imageUrl: photoDataUri,
+                lat: location.lat,
+                lng: location.lng,
+                status: "PENDING",
+                createdAt: new Date().toISOString(),
+                reporterId: "user-citizen-123", // Mock user
+                repostCount: 0,
+            };
+            console.log("New issue submitted (demo):", newIssue);
 
-      toast({
-        title: "Report Submitted!",
-        description: `Your issue (#${docRef.id.substring(0, 5)}) has been assigned to the ${assignedDepartment} department.`
-      });
-      router.push("/dashboard");
+            toast({
+                title: "Report Submitted!",
+                description: `Your issue has been successfully submitted for review.`
+            });
+            router.push("/dashboard");
 
-    } catch (error) {
-      console.error("Error submitting report: ", error);
-      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred during submission.";
-      toast({ 
-          variant: "destructive", 
-          title: "Submission Failed", 
-          description: `Could not save your report. Please try again. Details: ${errorMessage}` 
-      });
-    } finally {
-      setSubmitting(false);
-    }
+        } catch (error) {
+            console.error("Error submitting report (demo): ", error);
+            const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+            toast({ 
+                variant: "destructive", 
+                title: "Submission Failed", 
+                description: `Could not save your report. Please try again. Details: ${errorMessage}` 
+            });
+        } finally {
+            setSubmitting(false);
+        }
+    }, 1500); // 1.5 second delay
   };
   
   const canAnalyze = photoDataUri && description && !analyzing;

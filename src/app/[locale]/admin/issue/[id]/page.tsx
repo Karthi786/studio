@@ -14,31 +14,25 @@ import Image from "next/image";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useToast } from "@/hooks/use-toast";
 import { Timeline, type TimelineEvent } from "@/components/ui/timeline";
-import { db } from "@/lib/firebase";
-import { doc, onSnapshot, updateDoc, serverTimestamp, collection, addDoc, Timestamp } from "firebase/firestore";
 import { format } from "date-fns";
+import { MOCK_ISSUES, type MockIssue } from "@/lib/mock-data";
+
 
 type IssueStatus = "PENDING" | "IN_PROGRESS" | "RESOLVED";
 
-type Issue = {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  status: IssueStatus;
-  createdAt: Timestamp;
-  imageUrl: string;
-  proofImageUrl?: string;
-  lat: number;
-  lng: number;
-  reporterName: string;
-};
+// Mock history for a given issue
+const MOCK_HISTORY: TimelineEvent[] = [
+    { id: '1', status: 'RESOLVED', timestamp: format(new Date(), "MMM d, yyyy, h:mm a"), description: 'The issue has been resolved by the department.' },
+    { id: '2', status: 'IN_PROGRESS', timestamp: format(new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), description: 'Work has been started.' },
+    { id: '3', status: 'PENDING', timestamp: format(new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), "MMM d, yyyy, h:mm a"), description: 'Issue reported and awaiting action.' },
+].sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
 
 export default function AdminIssueDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { toast } = useToast();
-  const [issue, setIssue] = useState<Issue | null>(null);
+  const [issue, setIssue] = useState<MockIssue | null>(null);
   const [history, setHistory] = useState<TimelineEvent[]>([]);
   const [updating, setUpdating] = useState(false);
   const [proofImage, setProofImage] = useState<string | null>(null);
@@ -48,38 +42,20 @@ export default function AdminIssueDetail() {
   useEffect(() => {
     if (!id) return;
 
-    const issueRef = doc(db, "issues", id);
-    const unsubscribeIssue = onSnapshot(issueRef, (docSnap) => {
-      if (docSnap.exists()) {
-        setIssue({ id: docSnap.id, ...docSnap.data() } as Issue);
-      } else {
+    const foundIssue = MOCK_ISSUES.find(i => i.id === id);
+    if (foundIssue) {
+        setIssue(foundIssue);
+        // Only show history for the resolved issue in the mock data
+        if (foundIssue.status === 'RESOLVED') {
+            setHistory(MOCK_HISTORY);
+        } else {
+             setHistory(MOCK_HISTORY.filter(h => h.status !== 'RESOLVED'));
+        }
+    } else {
         toast({ variant: "destructive", title: "Issue not found" });
         router.push("/admin");
-      }
-    });
+    }
 
-    const historyRef = collection(db, `statusLogs`);
-    const unsubscribeHistory = onSnapshot(historyRef, (querySnapshot) => {
-        const logs: TimelineEvent[] = [];
-        querySnapshot.forEach((doc) => {
-            if(doc.data().issueId === id) {
-              const data = doc.data();
-              logs.push({
-                id: doc.id,
-                status: data.newStatus,
-                timestamp: data.timestamp ? format(data.timestamp.toDate(), "MMM d, yyyy, h:mm a") : "N/A",
-                description: `Status changed to ${data.newStatus.replace("_", " ")}`
-              });
-            }
-        });
-        setHistory(logs.sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
-    });
-
-
-    return () => {
-      unsubscribeIssue();
-      unsubscribeHistory();
-    };
   }, [id, router, toast]);
 
   useEffect(() => {
@@ -106,40 +82,23 @@ export default function AdminIssueDetail() {
     }
 
     setUpdating(true);
-    const issueRef = doc(db, "issues", id);
-
-    try {
-      const updateData: any = {
-        status: newStatus,
-        updatedAt: serverTimestamp(),
-      };
-      if (newStatus === "RESOLVED") {
-        updateData.resolvedAt = serverTimestamp();
-        // In a real app, upload proofImage to Firebase Storage and get URL
-        updateData.proofImageUrl = proofImage || issue.proofImageUrl;
-      }
-      
-      await updateDoc(issueRef, updateData);
-
-      // Log the status change
-      await addDoc(collection(db, "statusLogs"), {
-          issueId: id,
-          previousStatus: issue.status,
-          newStatus: newStatus,
-          changedBy: "admin-user", // In real app, use auth.currentUser.uid
-          timestamp: serverTimestamp()
-      });
-      
-      toast({
-        title: "Status Updated",
-        description: `Issue status changed to ${newStatus.replace("_", " ")}`,
-      });
-    } catch (error) {
-      console.error("Error updating status:", error);
-      toast({ variant: "destructive", title: "Update failed", description: "Could not update the issue status." });
-    } finally {
-      setUpdating(false);
-    }
+    
+    // Simulate backend update
+    setTimeout(() => {
+        try {
+            setIssue(prev => prev ? { ...prev, status: newStatus } : null);
+             toast({
+                title: "Status Updated",
+                description: `Issue status changed to ${newStatus.replace("_", " ")}`,
+            });
+            console.log("Status updated (demo):", { issueId: id, newStatus });
+        } catch (error) {
+            console.error("Error updating status:", error);
+            toast({ variant: "destructive", title: "Update failed", description: "Could not update the issue status." });
+        } finally {
+            setUpdating(false);
+        }
+    }, 1000);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -193,7 +152,7 @@ export default function AdminIssueDetail() {
                     <StatusBadge status={issue.status} />
                     <div className="flex items-center text-sm text-muted-foreground">
                       <Calendar className="w-4 h-4 mr-1" />
-                      {issue.createdAt ? format(issue.createdAt.toDate(), "PPP") : "N/A"}
+                      {format(new Date(issue.createdAt), "PPP")}
                     </div>
                     <div className="flex items-center text-sm text-muted-foreground">
                       <User className="w-4 h-4 mr-1" />
